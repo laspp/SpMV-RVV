@@ -6,13 +6,13 @@ Benchmarking sparse matrices on EPAC.
 
 ## Code organization 
 
-C/include - Header files  
-C/src - Source files 
-C/test/compare_matv_prod.c - main C program for testing SPMV
-C/rvv - Makefile and script to launch spike using rvv 
-C/Makefile - Makefile for standard gcc (x86)
-C/test_c.sh - launching on executable file
-C/dwt_512.mtx - tested mtx files 
+- C/include - Header files  
+- C/src - Source files 
+- C/test/compare_matv_prod.c - main C program for testing SPMV
+- C/rvv - Makefile and script to launch spike using rvv 
+- C/Makefile - Makefile for standard gcc (x86)
+- C/test_c.sh - launching on executable file
+- C/dwt_512.mtx - tested mtx files 
 
 
 ## how to run
