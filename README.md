@@ -1,0 +1,44 @@
+# EPAC-benchmark 
+
+
+Benchmarking sparse matrices on EPAC.
+
+
+## Code organization 
+
+C/include - Header files  
+C/src - Source files 
+C/test/compare_matv_prod.c - main C program for testing SPMV
+C/rvv - Makefile and script to launch spike using rvv 
+C/Makefile - Makefile for standard gcc (x86)
+C/test_c.sh - launching on executable file
+C/dwt_512.mtx - tested mtx files 
+
+
+## how to run
+
+make 
+./test_c.sh
+
+## Litetature
+
+1. [FAUST: Design and implementation of a pipelined RISC-V vector floating-point unit](https://www.sciencedirect.com/science/article/pii/S014193312300008X?casa_token=cxmA0LEfAnoAAAAA:IECVRqHT4WhJUmBLs1at9cXCjITA9JeEyIUPX_IbQ8UevySZzZxop7CwSBtH5VqAKfMkVlrr22k)
+2. [Vitruvius+: An Area-Efficient RISC-V Decoupled Vector Coprocessor for High Performance Computing Applications](https://dl.acm.org/doi/full/10.1145/3575861)
+3. [Efficiently running SpMV on long vector architectures](https://dl.acm.org/doi/10.1145/3437801.3441592)
+4. [HPCG on long-vector architectures: Evaluation and optimization on NEC SX-Aurora and RISC-V](https://www.sciencedirect.com/science/article/abs/pii/S0167739X23000225)
+
+
+## Compiling riscv code and using spike 
+
+0. Install riscv gcc toolchain and spike 
+
+1. Compile the code using riscv64 gcc 
+   ```
+   riscv64-unknown-elf-gcc hello_world.c
+   ```
+2. run spike simulator 
+   ```
+   spike --isa=RV64IMAC pk a.out 
+   spike --isa=rv64imacv_zba pk main 
+   ```
+

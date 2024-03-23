@@ -1,0 +1,11 @@
+*.out 
+*.csv
+*.so
+*.o
+.DS_Store
+program
+launch.json
+mtx/
+log.txt
+.vscode/
+test_v2
