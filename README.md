@@ -28,17 +28,19 @@ make
 4. [HPCG on long-vector architectures: Evaluation and optimization on NEC SX-Aurora and RISC-V](https://www.sciencedirect.com/science/article/abs/pii/S0167739X23000225)
 
 
-## Compiling riscv code and using spike 
+## Compiling riscv code and using spike (Bilberry setup)
 
-0. Install riscv gcc toolchain and spike 
-
-1. Compile the code using riscv64 gcc 
+0. Load enviormental variables:
    ```
-   riscv64-unknown-elf-gcc hello_world.c
+   export PATH=$PATH:/opt/riscv/bin
+   export PATH=$PATH:/opt/riscv-isa-sim/build
+    ```
+2. Compile the code using riscv64 gcc 
    ```
-2. run spike simulator 
+   riscv64-unknown-elf-gcc -O main.c -o main -march=rv64gcv -lm
    ```
-   spike --isa=RV64IMAC pk a.out 
-   spike --isa=rv64imacv_zba pk main 
+3. run spike simulator 
+   ```
+   spike --varch=vlen:128,elen:32 --isa=rv64gcv pk main logfile.log
    ```
 
