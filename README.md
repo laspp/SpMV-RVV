@@ -26,6 +26,9 @@ make
 2. [Vitruvius+: An Area-Efficient RISC-V Decoupled Vector Coprocessor for High Performance Computing Applications](https://dl.acm.org/doi/full/10.1145/3575861)
 3. [Efficiently running SpMV on long vector architectures](https://dl.acm.org/doi/10.1145/3437801.3441592)
 4. [HPCG on long-vector architectures: Evaluation and optimization on NEC SX-Aurora and RISC-V](https://www.sciencedirect.com/science/article/abs/pii/S0167739X23000225)
+5. [Performance Modeling of Streaming Kernels and Sparse Matrix-Vector Multiplication on A64FX](https://arxiv.org/abs/2009.13903)
+6. [Optimizing Sparse Matrix-Vector Multiplications on An ARMv8-based Many-Core Architecture](https://eprints.lancs.ac.uk/id/eprint/128070/1/aspmv.pdf)
+7. [Optimizing sparse general matrix–matrix multiplication for DCUs](https://link.springer.com/article/10.1007/s11227-024-06234-2)
 
 
 ## Compiling riscv code and using spike (Bilberry setup)
