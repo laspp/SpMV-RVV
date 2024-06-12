@@ -49,6 +49,10 @@ make
    ```
    spike --varch=vlen:128,elen:32 --isa=rv64gcv pk main logfile.log
    ```
+
+## Code examples: 
+
+1. [Code examples from Miha F. repo](https://github.com/SleepyPandaBear/mag/tree/main/sparse_matrix_converter/code)
 ## TODO
 
 - Vzpostaviti razvojo ploščico Allwinner D1 v laboratoriju (network ssh)
