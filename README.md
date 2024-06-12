@@ -30,6 +30,8 @@ make
 6. [Optimizing Sparse Matrix-Vector Multiplications on An ARMv8-based Many-Core Architecture](https://eprints.lancs.ac.uk/id/eprint/128070/1/aspmv.pdf)
 7. [Optimizing sparse general matrix–matrix multiplication for DCUs](https://link.springer.com/article/10.1007/s11227-024-06234-2)
 8. [A unified sparse matrix data format for efficient general sparse matrix-vector multiply on modern processors with wide SIMD units](https://arxiv.org/pdf/1307.6209)
+9. [Efficiently running SpMV on long vector architectures](https://dl.acm.org/doi/pdf/10.1145/3437801.3441592?casa_token=B27frrVsppoAAAAA:yE7hALsWwa3jZVfN8TggJ0sPC5jfDjqnNb_pCfYqmaFm0j8IDPW1qwpcfGhsN9He7JPIJQ3l2OYBkg)
+10. [Optimization of SpGEMM with Risc-V vector instructions](https://arxiv.org/pdf/2303.02471)
 
 
 ## Compiling riscv code and using spike (Bilberry setup)
