@@ -29,6 +29,7 @@ make
 5. [Performance Modeling of Streaming Kernels and Sparse Matrix-Vector Multiplication on A64FX](https://arxiv.org/abs/2009.13903)
 6. [Optimizing Sparse Matrix-Vector Multiplications on An ARMv8-based Many-Core Architecture](https://eprints.lancs.ac.uk/id/eprint/128070/1/aspmv.pdf)
 7. [Optimizing sparse general matrix–matrix multiplication for DCUs](https://link.springer.com/article/10.1007/s11227-024-06234-2)
+8. [A unified sparse matrix data format for efficient general sparse matrix-vector multiply on modern processors with wide SIMD units](https://arxiv.org/pdf/1307.6209)
 
 
 ## Compiling riscv code and using spike (Bilberry setup)
