@@ -46,4 +46,9 @@ make
    ```
    spike --varch=vlen:128,elen:32 --isa=rv64gcv pk main logfile.log
    ```
+## TODO
+
+- Vzpostaviti razvojo ploščico Allwinner D1 v laboratoriju (network ssh)
+- Pripraviti benchmark suite
+- Pripraviti različne verzije algoritmov za spMV (CSR, COO, ELL, ...)
 
