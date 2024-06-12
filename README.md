@@ -32,6 +32,7 @@ make
 8. [A unified sparse matrix data format for efficient general sparse matrix-vector multiply on modern processors with wide SIMD units](https://arxiv.org/pdf/1307.6209)
 9. [Efficiently running SpMV on long vector architectures](https://dl.acm.org/doi/pdf/10.1145/3437801.3441592?casa_token=B27frrVsppoAAAAA:yE7hALsWwa3jZVfN8TggJ0sPC5jfDjqnNb_pCfYqmaFm0j8IDPW1qwpcfGhsN9He7JPIJQ3l2OYBkg)
 10. [Optimization of SpGEMM with Risc-V vector instructions](https://arxiv.org/pdf/2303.02471)
+11. [https://arxiv.org/html/2404.06047v1](A Systematic Literature Survey of Sparse Matrix-Vector Multiplication)
 
 
 ## Compiling riscv code and using spike (Bilberry setup)
