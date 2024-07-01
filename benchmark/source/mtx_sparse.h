@@ -1,0 +1,75 @@
+#ifdef __cplusplus
+
+extern "C" {
+
+#endif
+
+#ifndef MTX_SPARSE
+#define MTX_SPARSE
+
+#include <stdio.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef enum E_SPMV_FORMAT {COO = 0, CSR, ELL, ALL} SPMV_FORMAT;
+
+typedef union u_mtx
+{
+    struct mtx_COO *mCOO;
+    struct mtx_CSR *mCSR;
+    struct mtx_ELL *mELL;
+} mtx;
+
+typedef struct s_matrix{
+  SPMV_FORMAT format;
+  mtx    M;
+}matrix;
+     
+
+struct mtx_COO  // COOrdinates
+{
+    size_t *row;
+    size_t *col;
+    double *data;
+    size_t num_rows;
+    size_t num_cols;
+    size_t num_nonzeros;
+};
+
+struct mtx_CSR  // Compressed Sparse Row
+{
+    size_t *rowptr;
+    size_t *col;
+    double *data;
+    size_t num_rows;
+    size_t num_cols;
+    size_t num_nonzeros;
+};
+
+struct mtx_ELL      // ELLiptic (developed by authors of ellipctic package)
+{
+    size_t *col;
+    double *data;
+    size_t num_rows;
+    size_t num_cols;
+    size_t num_nonzeros;
+    size_t num_elements;
+    size_t num_elementsinrow;    
+};
+
+int mtx_COO_create_from_file(struct mtx_COO *mCOO, FILE *f);
+int mtx_COO_free(struct mtx_COO *mCOO);
+
+int mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO);
+int mtx_CSR_free(struct mtx_CSR *mCSR);
+
+int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR);
+int mtx_ELL_free(struct mtx_ELL *mELL);
+
+#endif
+
+#ifdef __cplusplus
+
+}
+
+#endif
