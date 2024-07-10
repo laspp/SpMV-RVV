@@ -11,7 +11,7 @@ extern "C" {
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef enum E_SPMV_FORMAT {COO = 0, CSR, ELL, ALL} SPMV_FORMAT;
+typedef enum E_SPMV_FORMAT {COO = 0, CSR, ELL, vCSR, vELL, ALL} SPMV_FORMAT;
 
 typedef union u_mtx
 {

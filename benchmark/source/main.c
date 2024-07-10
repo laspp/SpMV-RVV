@@ -43,6 +43,10 @@ int main(int argc, char *argv[])
         formats[CSR] = 1;
     else if (!strncmp(argv[2], "ELL", 3))
         formats[ELL] = 1;
+    else if (!strncmp(argv[2], "vCSR", 4))
+        formats[vCSR] = 1;
+    else if (!strncmp(argv[2], "vELL", 4))
+        formats[vELL] = 1;
     else if (!strncmp(argv[2], "ALL", 3))
     {
         for (int i = 0; i < ALL; i++)
@@ -81,6 +85,14 @@ int main(int argc, char *argv[])
                 break;
             case ELL:
                 printf("ELL: ");
+                spM.M.mELL = &mELL;
+                break;
+            case vCSR:
+                printf("vCSR: ");
+                spM.M.mCSR = &mCSR;
+                break;
+            case vELL:
+                printf("vELL: ");
                 spM.M.mELL = &mELL;
                 break;
             }
