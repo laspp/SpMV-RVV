@@ -48,7 +48,7 @@ make
    ```
 3. run spike simulator 
    ```
-   spike --varch=vlen:128,elen:32 --isa=rv64gcv pk main logfile.log
+   spike --varch=vlen:1024,elen:64 --isa=rv64gcv pk main logfile.log
    ```
 
 ## Code examples: 

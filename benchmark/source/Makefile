@@ -1,5 +1,6 @@
-CC = gcc
-CFLAGS = -Wall -Wextra -O3 -std=c99
+CC = riscv64-unknown-elf-gcc 
+ARCH = rv64imacv
+CFLAGS = -Wall -Wextra -O3 -std=gnu99 -march=$(ARCH) -DIFDEBUG=1
 LDFLAGS =
 
 SRCS = $(wildcard *.c)

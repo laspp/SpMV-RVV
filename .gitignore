@@ -2,6 +2,7 @@
 *.csv
 *.so
 *.o
+automate.sh
 .DS_Store
 program
 launch.json

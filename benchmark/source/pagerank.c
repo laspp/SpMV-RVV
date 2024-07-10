@@ -1,5 +1,5 @@
 #include "pagerank.h"
-
+#include "debug.h"
 
 
 double *damp_pagerank(double *v, size_t n_pages, double dampingFactor)
@@ -51,11 +51,20 @@ double *compute_pagerank(matrix spM, size_t n_pages)
 
     // Initialize pagerank values
     for (size_t i = 0; i < n_pages; i++)
-    {
+    {   
+        #if DEBUG
+        pagerank[i] = i;
+        #else
         pagerank[i] = 1.0 / n_pages;
+        #endif
     }
     // R(t+1)=dMR(t)+(1-d)e/n*1
     // Iterate until convergence
+
+
+    #if DEBUG
+    spMv(spM, pagerank, new_pagerank);
+    #else 
     for (;;)
     {   
         iterations++;
@@ -68,9 +77,12 @@ double *compute_pagerank(matrix spM, size_t n_pages)
         temp_pagerank = pagerank;
         pagerank = new_pagerank;
         new_pagerank = temp_pagerank;
+
         if (check_convergence(pagerank, new_pagerank, n_pages, epsilon))
             break;
+        
     }
+    #endif
     printf("Iterations: %d Average time: %f\n", iterations, average_time/iterations);
     // Free memory
     free(pagerank);
