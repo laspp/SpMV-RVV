@@ -142,9 +142,33 @@ inline double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     {
         mask_array[i] = i > spM.num_elementsinrow;
     }
-    printf("%d", spM.num_elementsinrow);
     asm volatile("vle64.v v0, (%0)" : : "r"(&mask_array[0]));
     asm volatile("vmslt.vx v0, v0, %0" : : "r"(spM.num_elementsinrow));
+
+    #if DEBUG
+    
+    double* v_inter = (double *)malloc(spM.num_rows * sizeof(double));
+    #endif
+
+
+    for (size_t i = 0; i < spM.num_rows; i++){
+        // load row of nnz values
+        asm volatile("vle64.v v2, (%0), v0.t" : : "r"(&spM.data[i * spM.num_elementsinrow]));
+        asm volatile("vle64.v v3, (%0), v0.t" : : "r"(&spM.col[i * spM.num_elementsinrow]));
+        // gather the values of the vector v_in according the col index
+        asm volatile("vrgather.vv v4, v1, v3");
+        // multiply the values with the data
+        asm volatile("vfmul.vv v4, v2, v4");
+        asm volatile("vfsub.vv v5, v4, v4"); // set v5 to 0, for reduction 
+        // reduce the values
+        asm volatile("vfredsum.vs v4, v4, v5");
+        // store the result
+        asm volatile("vfmv.f.s %0, v4" : "=f"(v_out[i]));
+    }
+
+    #if DEBUG
+
+    printf("%d", spM.num_elementsinrow);
 
     for( i = 0; i < avlen; i++)
     {
@@ -156,20 +180,16 @@ inline double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
         printf("spm.data[%zu] = %f\n", i, spM.data[i]);
     }
 
-    printf("spM.num_rows = %zu\n", spM.num_rows);
-    for (size_t i = 0; i < spM.num_rows; i++){
-        // load row of nnz values
-        printf("i = %zu\n", i);
-        asm volatile("vle64.v v2, (%0), v0.t" : : "r"(&spM.data[i * spM.num_elementsinrow]));
-        // store the row of nnz values
-        asm volatile("vse64.v v2, (%0)" : : "r"(&v_out[0]));
-
+    for ( i = 0; i<12 ; i++)
+    {
+        printf("spm.col[%zu] = %d\n", i, spM.col[i]);
     }
 
+    printf("spM.num_rows = %zu\n", spM.num_rows);
 
+
+    #endif
     return v_out;
-
-
 }
 
 

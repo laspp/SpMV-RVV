@@ -53,7 +53,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
     for (size_t i = 0; i < n_pages; i++)
     {   
         #if DEBUG
-        pagerank[i] = i;
+        pagerank[i] = i+1;
         #else
         pagerank[i] = 1.0 / n_pages;
         #endif
