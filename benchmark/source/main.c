@@ -13,10 +13,24 @@ void print_pagerank(double *pagerank, size_t n)
 }
 
 void print_matrix(struct mtx_COO m){
-    for (size_t i = 0; i < m.num_nonzeros; i++)
+    printf("Matrix contents by blocks:\n");
+    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
     {
-        printf("%zu %zu %f\n", m.row[i], m.col[i], m.data[i]);
+        for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
+        {
+            size_t element_index=m.blocks[block_i].block_offset+i;
+            printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, m.row[element_index], m.col[element_index], m.data[element_index]);
+        }
+        printf("\n");
     }
+}
+
+void benchmark(matrix spM, size_t n, int print_result){
+    double *pagerank = compute_pagerank(spM, n);
+    if (print_result)
+        print_pagerank(pagerank, n);
+    // release memory
+    free(pagerank);
 }
 
 int main(int argc, char *argv[])
@@ -28,7 +42,7 @@ int main(int argc, char *argv[])
 
     if (argc < 3)
     {
-        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print (1 - yes)/(0 - no)]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] [block_size_column]\n", argv[0]);
         exit(1);
     }
     else
@@ -54,19 +68,31 @@ int main(int argc, char *argv[])
     }
     else
     {
-        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print (1 - yes)/(0 - no)]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] [block_size_column] [print (1 - yes)/(0 - no)]\n", argv[0]);
         exit(1);
     }
-    // Benchmarking
+
+    int print_result=0;
+    if (argc > 3 && atoi(argv[3]) == 1)
+        print_result = 1;
+
+    // block size
+    size_t row_block_size = 0;
+    size_t col_block_size = 0;
+    if (argc > 5)
+    {
+        row_block_size = atoi(argv[4]);
+        col_block_size = atoi(argv[5]);
+    }
 
     // create sparse matrices
-    if (mtx_COO_create_from_file(&mCOO, f) != 0)
+    if (mtx_COO_create_from_file(&mCOO,row_block_size, col_block_size,f) != 0)
         exit(1);
     size_t n = mCOO.num_cols;
-    mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
-    mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
-    printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu\n",argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros);
-    //print_matrix(mCOO);
+    //mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
+    //mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
+    printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n",argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
+    print_matrix(mCOO);
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -96,17 +122,15 @@ int main(int argc, char *argv[])
                 spM.M.mELL = &mELL;
                 break;
             }
-            double *pagerank = compute_pagerank(spM, n);
-            if (argc > 3 && atoi(argv[3]) == 1)
-                print_pagerank(pagerank, n);
-            // release host memory
-            free(pagerank);
+            // Benchmarking
+            //benchmark(spM, n, print_result);
         }
     }
-    // release host memory
+    printf("\n");
+    // release memory
     mtx_COO_free(&mCOO);
-    mtx_CSR_free(&mCSR);
-    mtx_ELL_free(&mELL);
+    //mtx_CSR_free(&mCSR);
+    //mtx_ELL_free(&mELL);
 
     return 0;
 }

@@ -1,7 +1,5 @@
 #include "mtx_sparse.h"
 
-
-
 struct mtx_MM
 {
     size_t row;
@@ -26,7 +24,38 @@ int mtx_COO_compare(const void *a, const void *b)
         return 0;
 }
 
-int mtx_COO_create_from_file(struct mtx_COO *mCOO, FILE *f)
+struct mtx_COO * remove_zero_blocks(struct mtx_COO *mCOO){
+    size_t num_blocks = mCOO->num_blocks;
+    size_t block_i = 0;
+    size_t block_i_last = 0;
+    //remove zero blocks
+    while(block_i < num_blocks){
+        while(block_i<num_blocks && mCOO->blocks[block_i].num_nonzeros == 0){
+            block_i++;
+        }
+        if(block_i < num_blocks){
+            mCOO->blocks[block_i_last] = mCOO->blocks[block_i];
+            block_i_last++;
+            block_i++;
+        }
+    }
+    mCOO->num_blocks = block_i_last;
+    mCOO->blocks = (block *)realloc(mCOO->blocks, mCOO->num_blocks*sizeof(block));
+    return mCOO;  
+}
+struct mtx_COO * compute_block_offsets(struct mtx_COO *mCOO){
+
+    size_t offset=0;
+    for (size_t i = 0; i < mCOO->num_blocks; i++)
+    {
+        mCOO->blocks[i].block_offset = offset;
+        offset += mCOO->blocks[i].num_nonzeros;
+    }
+    return mCOO;
+}
+
+
+int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f)
 {
     char line[1024];
 
@@ -39,11 +68,28 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, FILE *f)
     // get matrix size
     if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3)
         return 1;
+    // compute number of blocks (inefficient but works if the matrix is not to big)
+    size_t num_blocks_row = 0;
+    size_t num_blocks_col = 0;
+    if(row_block_size*col_block_size > 0){
+        num_blocks_row = (mCOO->num_rows + row_block_size - 1) / (row_block_size);
+        num_blocks_col = (mCOO->num_cols + col_block_size - 1) / (col_block_size);
+        mCOO->num_blocks = num_blocks_row*num_blocks_col;
+        mCOO->row_block_size = row_block_size;
+        mCOO->col_block_size = col_block_size;
+    } else {
+        num_blocks_col=1;
+        num_blocks_row=1;
+        mCOO->num_blocks=1;
+        mCOO->row_block_size = mCOO->num_rows;
+        mCOO->col_block_size = mCOO->num_cols;
+    }
     // allocate matrix
     struct mtx_MM *mMM = (struct mtx_MM *)malloc(mCOO->num_nonzeros * sizeof(struct mtx_MM));
     mCOO->data = (double *)malloc(mCOO->num_nonzeros * sizeof(double));
     mCOO->col = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
     mCOO->row = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
+    mCOO->blocks = (block *)calloc(mCOO->num_blocks,sizeof(block));
     // read data
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
     {
@@ -56,17 +102,40 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, FILE *f)
 
     // sort elements
     qsort(mMM, mCOO->num_nonzeros, sizeof(struct mtx_MM), mtx_COO_compare);
-
-    // copy to mtx_COO structures (GPU friendly)
+    // compute block sizes
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
     {
-        mCOO->data[i] = mMM[i].data;
-        mCOO->row[i] = mMM[i].row;
-        mCOO->col[i] = mMM[i].col;
+        //compute block index
+        size_t block_index_row = mMM[i].row / mCOO->row_block_size;
+        size_t block_index_col = mMM[i].col / mCOO->col_block_size;
+        size_t block_i = block_index_row*num_blocks_col + block_index_col;
+        if(mCOO->blocks[block_i].num_nonzeros == 0){
+            mCOO->blocks[block_i].block_index_row = block_index_row;
+            mCOO->blocks[block_i].block_index_col = block_index_col;
+        } 
+        mCOO->blocks[block_i].num_nonzeros++;
     }
-
+    mCOO = remove_zero_blocks(mCOO);
+    mCOO = compute_block_offsets(mCOO);
+    //reorder elements
+    for (size_t i = 0; i < mCOO->num_nonzeros; i++)
+    {
+        //compute block index
+        size_t block_index_row = mMM[i].row / mCOO->row_block_size;
+        size_t block_index_col = mMM[i].col / mCOO->col_block_size;
+        size_t block_i = block_index_row*num_blocks_col + block_index_col;
+        size_t element_index= mCOO->blocks[block_i].block_offset;
+        mCOO->data[element_index] = mMM[i].data;
+        mCOO->row[element_index] = mMM[i].row%mCOO->row_block_size;
+        mCOO->col[element_index] = mMM[i].col%mCOO->col_block_size;
+        mCOO->blocks[block_i].block_offset++;
+    }
+    //fix block offsets
+    for (size_t block_i = 0; block_i < mCOO->num_blocks; block_i++)
+    {
+        mCOO->blocks[block_i].block_offset -= mCOO->blocks[block_i].num_nonzeros;
+    }
     free(mMM);
-
     return 0;
 }
 
@@ -75,6 +144,7 @@ int mtx_COO_free(struct mtx_COO *mCOO)
     free(mCOO->data);
     free(mCOO->col);
     free(mCOO->row);
+    free(mCOO->blocks);
 
     return 0;
 }

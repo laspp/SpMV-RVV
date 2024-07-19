@@ -1,21 +1,37 @@
-CC = riscv64-unknown-elf-gcc 
+#Build dir
+BUILD_DIR = ../build
+# RISC-V 64-bit
+CCrisc = riscv64-unknown-elf-gcc 
 ARCH = rv64imacv
-CFLAGS = -Wall -Wextra -O3 -std=gnu99 -march=$(ARCH) -DIFDEBUG=1
+CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
+TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
 
+# x86
+CCx86 = gcc
+CFLAGSx86 = -Wall -Wextra -O3 -std=gnu99
+TARGET_X86 = $(BUILD_DIR)/spmv_x86
+
 SRCS = $(wildcard *.c)
-OBJS = $(SRCS:.c=.o)
-TARGET = spmv
+OBJS_RISCV64 = $(SRCS:.c=.risc.o)
+OBJS_x86 = $(SRCS:.c=.x86.o)
+
+
 
 .PHONY: all clean
 
-all: $(TARGET)
+riscv64: $(TARGET_RVV)
+x86: $(TARGET_X86)
 
-$(TARGET): $(OBJS)
-	$(CC) $(LDFLAGS) $^ -o $@
+all: $(TARGET_x86) $(TARGET_RVV)
 
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+$(TARGET_X86): $(OBJS_x86)
+	$(CCx86) $(LDFLAGS) $^ -o $@
+
+%.risc.o: %.c
+	$(CCrisc) $(CFLAGSrisc) -c $< -o $@
+%.x86.o: %.c
+	$(CCx86) $(CFLAGSx86) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(OBJS_x86) $(OBJS_RISCV64) $(TARGET_X86) $(TARGET_RVV)

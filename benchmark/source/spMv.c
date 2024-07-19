@@ -32,6 +32,7 @@ inline double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
 
 inline double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 {
+    #ifdef rvv
     int req_vlen, avlen; 
     size_t i, j;
     // load the X vector
@@ -115,7 +116,7 @@ inline double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     }
     #endif
 
-
+    #endif
     return v_out;
 }
 
@@ -125,7 +126,7 @@ inline double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     //     for (size_t j = 0; j < spM.num_elementsinrow; j++)
     //         v_out[i] += spM.data[j * spM.num_rows + i] * v_in[spM.col[j * spM.num_rows + i]];
     // return v_out;
-
+    #ifdef rvv
     int req_vlen, avlen;
     size_t i, j;
     
@@ -188,6 +189,7 @@ inline double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     printf("spM.num_rows = %zu\n", spM.num_rows);
 
 
+    #endif
     #endif
     return v_out;
 }

@@ -24,6 +24,13 @@ typedef struct s_matrix{
   SPMV_FORMAT format;
   mtx    M;
 }matrix;
+
+typedef struct s_block{
+  size_t block_offset;
+  size_t num_nonzeros;
+  size_t block_index_row;
+  size_t block_index_col;
+}block;
      
 
 struct mtx_COO  // COOrdinates
@@ -31,6 +38,10 @@ struct mtx_COO  // COOrdinates
     size_t *row;
     size_t *col;
     double *data;
+    block *blocks;
+    size_t num_blocks;
+    size_t row_block_size;
+    size_t col_block_size;
     size_t num_rows;
     size_t num_cols;
     size_t num_nonzeros;
@@ -57,7 +68,7 @@ struct mtx_ELL      // ELLiptic (developed by authors of ellipctic package)
     size_t num_elementsinrow;    
 };
 
-int mtx_COO_create_from_file(struct mtx_COO *mCOO, FILE *f);
+int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f);
 int mtx_COO_free(struct mtx_COO *mCOO);
 
 int mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO);
