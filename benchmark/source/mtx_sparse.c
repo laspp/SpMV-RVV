@@ -154,26 +154,35 @@ int mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO)
     mCSR->num_nonzeros = mCOO->num_nonzeros;
     mCSR->num_rows = mCOO->num_rows;
     mCSR->num_cols = mCOO->num_cols;
+    mCSR->num_blocks = mCOO->num_blocks;
+    mCSR->row_block_size = mCOO->row_block_size;
+    mCSR->col_block_size = mCOO->col_block_size;
 
     mCSR->data = (double *)malloc(mCSR->num_nonzeros * sizeof(double));
     mCSR->col = (size_t *)malloc(mCSR->num_nonzeros * sizeof(size_t));
-    mCSR->rowptr = (size_t *)calloc(mCSR->num_rows + 1, sizeof(size_t));
-    mCSR->data[0] = mCOO->data[0];
-    mCSR->col[0] = mCOO->col[0];
-    mCSR->rowptr[0] = 0;
-    mCSR->rowptr[mCSR->num_rows] = mCSR->num_nonzeros;
-    for (size_t i = 1; i < mCSR->num_nonzeros; i++)
+    mCSR->blocks = (block *)calloc(mCSR->num_blocks,sizeof(block));
+    mCSR->rowptr = (size_t *)calloc(mCSR->num_blocks*(mCSR->row_block_size + 1), sizeof(size_t));
+    size_t total_rows = 0;
+    for (size_t b = 0; b < mCOO->num_blocks; b++)
     {
-        mCSR->data[i] = mCOO->data[i];
-        mCSR->col[i] = mCOO->col[i];
-        if (mCOO->row[i] > mCOO->row[i - 1])
+        mCSR->blocks[b] = mCOO->blocks[b];
+        mCSR->rowptr[total_rows] = 0;
+        size_t old_r=0;
+        for(size_t i = 0; i < mCSR->blocks[b].num_nonzeros; i++)
         {
-            size_t r = mCOO->row[i];
-            while (r > 0 && mCSR->rowptr[r] == 0)
-                mCSR->rowptr[r--] = i;
+            size_t element_index = mCSR->blocks[b].block_offset + i;
+            mCSR->data[element_index] = mCOO->data[element_index];
+            mCSR->col[element_index] = mCOO->col[element_index];
+            size_t r = mCOO->row[element_index];
+            while(old_r<r){
+                total_rows++;
+                mCSR->rowptr[total_rows] = i;
+                old_r++;
+            }
         }
+        total_rows++;
+        mCSR->rowptr[total_rows++] =  mCSR->blocks[b].num_nonzeros;
     }
-
     return 0;
 }
 
@@ -182,6 +191,7 @@ int mtx_CSR_free(struct mtx_CSR *mCSR)
     free(mCSR->data);
     free(mCSR->col);
     free(mCSR->rowptr);
+    free(mCSR->blocks);
 
     return 0;
 }
@@ -191,24 +201,47 @@ int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR)
     mELL->num_nonzeros = mCSR->num_nonzeros;
     mELL->num_rows = mCSR->num_rows;
     mELL->num_cols = mCSR->num_cols;
-    mELL->num_elementsinrow = 0;
-
-    for (size_t i = 0; i < mELL->num_rows; i++)
-        if (mELL->num_elementsinrow < mCSR->rowptr[i + 1] - mCSR->rowptr[i])
-            mELL->num_elementsinrow = mCSR->rowptr[i + 1] - mCSR->rowptr[i];
-    mELL->num_elements = mELL->num_rows * mELL->num_elementsinrow;
+    mELL->num_blocks = mCSR->num_blocks;
+    mELL->row_block_size = mCSR->row_block_size;
+    mELL->col_block_size = mCSR->col_block_size;
+    mELL->blocks = (block *)calloc(mELL->num_blocks,sizeof(block));
+    size_t ri=0;
+    size_t total_elements=0;
+    for (size_t b = 0; b < mCSR->num_blocks; b++)
+    {
+        mELL->blocks[b] = mCSR->blocks[b];
+        mELL->blocks[b].num_elementsinrow = 0;
+        mELL->blocks[b].block_offset = total_elements;
+        while(mCSR->rowptr[ri]  < mELL->blocks[b].num_nonzeros){
+            if (mELL->blocks[b].num_elementsinrow < mCSR->rowptr[ri + 1] - mCSR->rowptr[ri])
+                mELL->blocks[b].num_elementsinrow = mCSR->rowptr[ri + 1] - mCSR->rowptr[ri];
+            ri++;
+        }
+        total_elements += mELL->row_block_size * mELL->blocks[b].num_elementsinrow;
+        ri++;
+    }
+    mELL->num_elements = total_elements;
     mELL->data = (double *)calloc(mELL->num_elements, sizeof(double));
     mELL->col = (size_t *)calloc(mELL->num_elements, sizeof(size_t));
-    for (size_t i = 0; i < mELL->num_rows; i++)
-    {
-        for (size_t j = mCSR->rowptr[i]; j < mCSR->rowptr[i + 1]; j++)
+    
+    ri=0;
+    for (size_t b = 0; b < mELL->num_blocks; b++)
+    {   
+        size_t block_row=0;
+        while(mCSR->rowptr[ri]  < mELL->blocks[b].num_nonzeros)
         {
-            size_t ELL_j = (j - mCSR->rowptr[i]) * mELL->num_rows + i;
-            mELL->data[ELL_j] = mCSR->data[j];
-            mELL->col[ELL_j] = mCSR->col[j];
+            for (size_t i = mCSR->rowptr[ri]; i < mCSR->rowptr[ri + 1]; i++)
+            {
+                size_t element_index_csr = mCSR->blocks[b].block_offset + i;
+                size_t element_index_ell = mELL->blocks[b].block_offset + block_row*mELL->blocks[b].num_elementsinrow+i-mCSR->rowptr[ri];
+                mELL->data[element_index_ell] = mCSR->data[element_index_csr];
+                mELL->col[element_index_ell] = mCSR->col[element_index_csr];
+            }
+            ri++;
+            block_row++;
         }
+        ri++;
     }
-
     return 0;
 }
 
@@ -216,6 +249,7 @@ int mtx_ELL_free(struct mtx_ELL *mELL)
 {
     free(mELL->col);
     free(mELL->data);
+    free(mELL->blocks);
 
     return 0;
 }

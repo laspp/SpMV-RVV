@@ -30,6 +30,7 @@ typedef struct s_block{
   size_t num_nonzeros;
   size_t block_index_row;
   size_t block_index_col;
+  size_t num_elementsinrow;
 }block;
      
 
@@ -52,6 +53,10 @@ struct mtx_CSR  // Compressed Sparse Row
     size_t *rowptr;
     size_t *col;
     double *data;
+    block *blocks;
+    size_t num_blocks;
+    size_t row_block_size;
+    size_t col_block_size;
     size_t num_rows;
     size_t num_cols;
     size_t num_nonzeros;
@@ -61,11 +66,14 @@ struct mtx_ELL      // ELLiptic (developed by authors of ellipctic package)
 {
     size_t *col;
     double *data;
+    block *blocks;
+    size_t num_blocks;
+    size_t row_block_size;
+    size_t col_block_size;
     size_t num_rows;
     size_t num_cols;
     size_t num_nonzeros;
-    size_t num_elements;
-    size_t num_elementsinrow;    
+    size_t num_elements;   
 };
 
 int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f);

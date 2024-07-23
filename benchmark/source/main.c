@@ -6,26 +6,67 @@
 
 void print_pagerank(double *pagerank, size_t n)
 {
+    printf("v_out = [ ");
     for (size_t i = 0; i < n; i++)
     {
-        printf("%f\n", pagerank[i]);
+        printf("%f ", pagerank[i]);
     }
+    printf("]\n");
 }
 
-void print_matrix(struct mtx_COO m){
+void print_matrix(struct mtx_COO m)
+{
     printf("Matrix contents by blocks:\n");
     for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
     {
         for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
         {
-            size_t element_index=m.blocks[block_i].block_offset+i;
+            size_t element_index = m.blocks[block_i].block_offset + i;
             printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, m.row[element_index], m.col[element_index], m.data[element_index]);
         }
         printf("\n");
     }
 }
 
-void benchmark(matrix spM, size_t n, int print_result){
+void print_matrix_csr(struct mtx_CSR m)
+{
+    printf("CSR Matrix contents by blocks:\n");
+    size_t ri = 0;
+    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
+    {
+        while (m.rowptr[ri] < m.blocks[block_i].num_nonzeros)
+        {
+            for (size_t i = m.rowptr[ri]; i < m.rowptr[ri + 1]; i++)
+            {
+                size_t element_index = m.blocks[block_i].block_offset + i;
+                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, m.rowptr[ri], m.col[element_index], m.data[element_index]);
+            }
+            ri++;
+        }
+        ri++;
+        printf("\n");
+    }
+}
+
+void print_matrix_ell(struct mtx_ELL m)
+{
+    printf("ELL Matrix contents by blocks:\n");
+    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
+    {
+        for (size_t r = 0; r < m.row_block_size; r++)
+        {
+            for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
+            {
+                size_t element_index = m.blocks[block_i].block_offset + r * m.blocks[block_i].num_elementsinrow + i;
+                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r, m.col[element_index], m.data[element_index]);
+            }
+        }
+        printf("\n");
+    }
+}
+
+void benchmark(matrix spM, size_t n, int print_result)
+{
     double *pagerank = compute_pagerank(spM, n);
     if (print_result)
         print_pagerank(pagerank, n);
@@ -72,7 +113,7 @@ int main(int argc, char *argv[])
         exit(1);
     }
 
-    int print_result=0;
+    int print_result = 0;
     if (argc > 3 && atoi(argv[3]) == 1)
         print_result = 1;
 
@@ -86,13 +127,15 @@ int main(int argc, char *argv[])
     }
 
     // create sparse matrices
-    if (mtx_COO_create_from_file(&mCOO,row_block_size, col_block_size,f) != 0)
+    if (mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f) != 0)
         exit(1);
     size_t n = mCOO.num_cols;
-    //mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
-    //mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
-    printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n",argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
+    mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
+    mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
+    printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
     print_matrix(mCOO);
+    print_matrix_csr(mCSR);
+    print_matrix_ell(mELL);
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -123,14 +166,14 @@ int main(int argc, char *argv[])
                 break;
             }
             // Benchmarking
-            //benchmark(spM, n, print_result);
+            benchmark(spM, n, print_result);
         }
     }
     printf("\n");
     // release memory
     mtx_COO_free(&mCOO);
-    //mtx_CSR_free(&mCSR);
-    //mtx_ELL_free(&mELL);
+    mtx_CSR_free(&mCSR);
+    // mtx_ELL_free(&mELL);
 
     return 0;
 }

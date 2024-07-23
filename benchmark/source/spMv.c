@@ -2,35 +2,75 @@
 #include "debug.h"
 
 
-inline double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)
+double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)
 {
-    for (size_t i = 0; i < spM.num_nonzeros; i++)
-        v_out[spM.row[i]] += spM.data[i] * v_in[spM.col[i]];
+    //for (size_t i = 0; i < spM.num_nonzeros; i++)
+    //    v_out[spM.row[i]] += spM.data[i] * v_in[spM.col[i]];
+    //return v_out;
+
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        for (size_t i = 0; i < spM.blocks[block_i].num_nonzeros; i++)
+        {
+            size_t element_index=spM.blocks[block_i].block_offset+i;
+            v_out[spM.row[element_index]+row_offset] += spM.data[element_index] * v_in[spM.col[element_index]+col_offset];
+        }
+    }
     return v_out;
 }
 
-inline double *spMv_csr(struct mtx_CSR spM, double *v_in, double *v_out)
+double *spMv_csr(struct mtx_CSR spM, double *v_in, double *v_out)
 {
-    for (size_t i = 0; i < spM.num_rows; i++)
-        for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
-            v_out[i] += spM.data[j] * v_in[spM.col[j]];
+    //for (size_t i = 0; i < spM.num_rows; i++)
+    //    for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
+    //        v_out[i] += spM.data[j] * v_in[spM.col[j]];
+    size_t ri=0;
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        size_t block_row=0;
+        while(spM.rowptr[ri]  < spM.blocks[block_i].num_nonzeros){
+            size_t r=block_row+row_offset;
+            for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri+1]; i++)
+            {
+                size_t element_index=spM.blocks[block_i].block_offset+i;
+                v_out[r] += spM.data[element_index] * v_in[spM.col[element_index]+col_offset];
+            }
+            ri++;
+            block_row++;
+        }
+        ri++;
+    }
+    return v_out;
+}
+
+double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
+{
+    //for (size_t i = 0; i < spM.num_rows; i++)
+    //    for (size_t j = 0; j < spM.num_elementsinrow; j++)
+    //        v_out[i] += spM.data[j * spM.num_rows + i] * v_in[spM.col[j * spM.num_rows + i]];
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        for(size_t r=0; r<spM.row_block_size; r++){
+            for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
+            {
+                size_t element_index=r*spM.blocks[block_i].num_elementsinrow+spM.blocks[block_i].block_offset+i;
+                v_out[row_offset+r] += spM.data[element_index] * v_in[spM.col[element_index]+col_offset];
+            }
+        }
+    }
+
 
     return v_out;
 }
 
-inline double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
-{
-    for (size_t i = 0; i < spM.num_rows; i++)
-        for (size_t j = 0; j < spM.num_elementsinrow; j++)
-            v_out[i] += spM.data[j * spM.num_rows + i] * v_in[spM.col[j * spM.num_rows + i]];
-   
 
-
-    return v_out;
-}
-
-
-inline double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
+double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 {
     #ifdef rvv
     int req_vlen, avlen; 
@@ -120,7 +160,7 @@ inline double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     return v_out;
 }
 
-inline double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
+double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
 {   
    
     //     for (size_t j = 0; j < spM.num_elementsinrow; j++)
