@@ -13,3 +13,4 @@ test_v2
 spmv
 spmv_x86
 spmv_rvv
+*.backup

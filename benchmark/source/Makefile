@@ -28,6 +28,10 @@ all: $(TARGET_x86) $(TARGET_RVV)
 $(TARGET_X86): $(OBJS_x86)
 	$(CCx86) $(LDFLAGS) $^ -o $@
 
+$(TARGET_RVV): $(OBJS_RISCV64)
+	$(CCrisc) $(LDFLAGS) $^ -o $@
+
+
 %.risc.o: %.c
 	$(CCrisc) $(CFLAGSrisc) -c $< -o $@
 %.x86.o: %.c
