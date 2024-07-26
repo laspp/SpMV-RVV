@@ -9,7 +9,7 @@ LDFLAGS =
 
 # x86
 CCx86 = gcc
-CFLAGSx86 = -Wall -Wextra -g -std=gnu99
+CFLAGSx86 = -Wall -Wextra -g -std=gnu99 -S
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 
 SRCS = $(wildcard *.c)
@@ -33,7 +33,7 @@ $(TARGET_RVV): $(OBJS_RISCV64)
 
 
 %.risc.o: %.c
-	$(CCrisc) $(CFLAGSrisc) -c $< -o $@
+	$(CCrisc)  $(CFLAGSrisc) -c $< -o $@
 %.x86.o: %.c
 	$(CCx86) $(CFLAGSx86) -c $< -o $@
 

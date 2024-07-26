@@ -49,12 +49,14 @@ void print_matrix_csr(struct mtx_CSR m)
 }
 
 void print_matrix_ell(struct mtx_ELL m)
-{
+{   
     printf("ELL Matrix contents by blocks:\n");
     for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
     {
         for (size_t r = 0; r < m.row_block_size; r++)
-        {
+        {   
+            //printf("NNZ: %zu\n", m.blocks[block_i].num_nonzeros);
+            //printf("NNZ/NER: %zu\n", m.blocks[block_i].num_nonzeros/m.blocks[block_i].num_elementsinrow);
             for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
             {
                 size_t element_index = m.blocks[block_i].block_offset + r * m.blocks[block_i].num_elementsinrow + i;
@@ -63,6 +65,8 @@ void print_matrix_ell(struct mtx_ELL m)
         }
         printf("\n");
     }
+    printf("Number of rows: %d \n",m.num_rows);
+
 }
 
 void benchmark(matrix spM, size_t n, int print_result)
