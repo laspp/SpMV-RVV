@@ -9,13 +9,12 @@ LDFLAGS =
 
 # x86
 CCx86 = gcc
-CFLAGSx86 = -Wall -Wextra -g -std=gnu99 -S
+CFLAGSx86 = -Wall -Wextra -g -std=gnu99
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 
 SRCS = $(wildcard *.c)
 OBJS_RISCV64 = $(SRCS:.c=.risc.o)
 OBJS_x86 = $(SRCS:.c=.x86.o)
-
 
 
 .PHONY: all clean
@@ -34,6 +33,7 @@ $(TARGET_RVV): $(OBJS_RISCV64)
 
 %.risc.o: %.c
 	$(CCrisc)  $(CFLAGSrisc) -c $< -o $@
+
 %.x86.o: %.c
 	$(CCx86) $(CFLAGSx86) -c $< -o $@
 

@@ -119,10 +119,9 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t
         if(mCOO->blocks[block_i].num_nonzeros == 0){
             mCOO->blocks[block_i].block_index_row = block_index_row;
             mCOO->blocks[block_i].block_index_col = block_index_col;
-        } 
+        }
         mCOO->blocks[block_i].num_nonzeros++;
     }
-    mCOO = remove_zero_blocks(mCOO);
     mCOO = compute_block_offsets(mCOO);
     //reorder elements
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
@@ -137,6 +136,7 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t
         mCOO->col[element_index] = mMM[i].col%mCOO->col_block_size;
         mCOO->blocks[block_i].block_offset++;
     }
+    mCOO = remove_zero_blocks(mCOO);
     //fix block offsets
     for (size_t block_i = 0; block_i < mCOO->num_blocks; block_i++)
     {

@@ -66,7 +66,7 @@ void print_matrix_ell(struct mtx_ELL m)
         }
         printf("\n");
     }
-    printf("Number of rows: %d \n",m.num_rows);
+    printf("Number of rows: %zu \n",m.num_rows);
 
 }
 
