@@ -18,7 +18,8 @@ void print_matrix(struct mtx_COO m)
 {
     printf("Matrix contents by blocks:\n");
     for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
-    {
+    {   
+        printf("NNZ in block: %zu\n", m.blocks[block_i].num_nonzeros);
         for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
         {
             size_t element_index = m.blocks[block_i].block_offset + i;
@@ -138,8 +139,8 @@ int main(int argc, char *argv[])
     mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
     print_matrix(mCOO);
-    print_matrix_csr(mCSR);
-    print_matrix_ell(mELL);
+    //print_matrix_csr(mCSR);
+    //print_matrix_ell(mELL);
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -177,7 +178,7 @@ int main(int argc, char *argv[])
     // release memory
     mtx_COO_free(&mCOO);
     mtx_CSR_free(&mCSR);
-    // mtx_ELL_free(&mELL);
+    mtx_ELL_free(&mELL);
 
     return 0;
 }

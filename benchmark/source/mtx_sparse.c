@@ -92,14 +92,21 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t
     mCOO->blocks = (block *)calloc(mCOO->num_blocks,sizeof(block));
     // read data
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
-    {
-        if(fscanf(f, "%zu %zu %lf\n", &mMM[i].row, &mMM[i].col, &mMM[i].data)){
-            mMM[i].row--; /* adjust from 1-based to 0-based row/column */
-            mMM[i].col--;
+    {   
+        char line[256];
+        if (fgets(line, sizeof(line), f)) {
+            int num_elements = sscanf(line, "%zu %zu %lf", &mMM[i].row, &mMM[i].col, &mMM[i].data);
+            if (num_elements == 3) {
+                mMM[i].row--; /* adjust from 1-based to 0-based row/column */
+                mMM[i].col--;
+            } else if (num_elements == 2) {
+                mMM[i].row--; /* adjust from 1-based to 0-based row/column */
+                mMM[i].col--;
+                mMM[i].data = 1.0;
+            }
         }
     }
     fclose(f);
-
     // sort elements
     qsort(mMM, mCOO->num_nonzeros, sizeof(struct mtx_MM), mtx_COO_compare);
     // compute block sizes
