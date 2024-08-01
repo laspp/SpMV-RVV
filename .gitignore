@@ -15,3 +15,4 @@ spmv_x86
 spmv_rvv
 *.backup
 help/
+*.log

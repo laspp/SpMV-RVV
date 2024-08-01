@@ -109,15 +109,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         
         for(i = 0; i < spM.blocks[block_i].num_nonzeros ; i=i+avlen)
         {    
-            // generate the mask for the values that are not in the current block
-            // otherwise we will take values from the next  block
-            // if(i+avlen > spM.blocks[block_i].num_nonzeros)
-            // {
-            //     for (j = spM.blocks[block_i].num_nonzeros - i; j < avlen; j++)
-            //     {
-            //         mask_array[j] = 1;
-            //     }
-            // }
             asm volatile("vle64.v v0, (%0)" : : "r"(&mask_array[0]));
             // // load the values of the matrix
             asm volatile("vle64.v v2, (%0)" : : "r"(&spM.data[i + data_block_offset]));
@@ -165,22 +156,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 
     free(mask_array);
     
-    // to be done 
-    // for(; i< spM.num_nonzeros; i++)
-    // {
-    //     v_out[spM.col[i]] += spM.data[i] * v_in[spM.col[i]];
-    // }
-
-    // // sum the values of the intermediate vector
-    // for (i = 0; i < spM.num_rows; i++)
-    // {
-    //     for (j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
-    //     {
-    //         v_out[i] += v_inter[j];
-    //     }
-    // }
-
-
     #if DEBUG
     // store the result 
     // iterate over the rows
@@ -218,7 +193,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     //     for (size_t j = 0; j < spM.num_elementsinrow; j++)
     //         v_out[i] += spM.data[j * spM.num_rows + i] * v_in[spM.col[j * spM.num_rows + i]];
     // return v_out;
-    double* v_inter = (double *)malloc(spM.num_rows*spM.num_cols/spM.col_block_size * sizeof(double));
+    double* v_inter = (double *)malloc(spM.num_blocks * spM.col_block_size * sizeof(double));
 
     #ifdef rvv
     int req_vlen, avlen;
@@ -247,7 +222,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
         asm volatile("vle64.v v1, (%0)" : : "r"(&v_in[0]+col_offset));
         // create zero vector for reduction 
         asm volatile("vfsub.vv v5, v5, v5"); // set v5 to 0, for reduction
-        printf("\n");
+        
         for(r = 0; r < spM.row_block_size ; r++)
         {    
             size_t offset = r*spM.blocks[block_i].num_elementsinrow;
@@ -271,28 +246,33 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
         data_block_offset += spM.row_block_size*spM.blocks[block_i].num_elementsinrow;
     }
 
-    // reduction loop
-    req_vlen = spM.col_block_size;
-    asm volatile("vsetvli %0, %1, e64, m1, tu, mu" : "=r"(avlen) : "r"(req_vlen));
-    
-    for(i = 0; i < spM.num_rows/spM.row_block_size; i++)
-    {   
-        asm volatile("vle64.v v1, (%0)" : : "r"(&v_inter[0]+i*spM.num_cols));
-        for (j = 1; j < spM.num_cols/spM.col_block_size; j++)
-        {
-            asm volatile("vle64.v v2, (%0)" : : "r"(&v_inter[i*spM.num_cols]+j*spM.col_block_size));
-
-            asm volatile("vfadd.vv v3, v1, v2");
-        }
-        asm volatile("vse64.v v3, (%0)" : : "r"(&v_out[0]+i*spM.row_block_size));   
-    }
-
     #if DEBUG
     for(i = 0; i < spM.num_nonzeros; i++)
     {
         printf("v_inter[%zu] = %f\n", i, v_inter[i]);
     }
 
+    // reduction loop
+    req_vlen = spM.col_block_size;
+    asm volatile("vsetvli %0, %1, e64, m1, tu, mu" : "=r"(avlen) : "r"(req_vlen));
+    
+    printf("%zu \n", spM.num_rows/spM.row_block_size);
+    printf("%zu \n", spM.num_cols/spM.col_block_size);
+
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        size_t block_row=0;
+        // load the initial values of the vector v_out in v1 
+        asm volatile("vle64.v v1, (%0)" : : "r"(&v_out[0]+row_offset));
+        // load the values of the intermediate vector in v2
+        asm volatile("vle64.v v2, (%0)" : : "r"(&v_inter[0]+block_i*spM.col_block_size));
+        // add the values of the intermediate vector to the values of the vector v_out
+        asm volatile("vfadd.vv v1, v1, v2");
+        // store the result
+        asm volatile("vse64.v v1, (%0)" : : "r"(&v_out[0]+row_offset));
+    }
 
 
     #endif
