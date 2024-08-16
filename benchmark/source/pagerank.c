@@ -46,7 +46,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
     double *temp_pagerank;
     double damping_factor = 0.85;
     double epsilon = 0.0001;
-    int iterations = 0;
+    int iterations = 1;
     double average_time = 0.0;
 
     // Initialize pagerank values
@@ -65,10 +65,13 @@ double *compute_pagerank(matrix spM, size_t n_pages)
 
     #if DEBUG
     spMv(spM, pagerank, new_pagerank);
+    /*double start=timestamp();
+    spMv(spM, pagerank, new_pagerank);
+    double stop=timestamp();
+    average_time += (stop-start);*/
     #else 
     for (;;)
     {   
-        iterations++;
         memset(new_pagerank, 0, n_pages * sizeof(double));
         double start=timestamp();
         new_pagerank = spMv(spM, pagerank, new_pagerank);
@@ -81,6 +84,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
 
         if (check_convergence(pagerank, new_pagerank, n_pages, epsilon))
             break;
+        iterations++;
         
     }
     #endif

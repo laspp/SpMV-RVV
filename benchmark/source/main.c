@@ -85,6 +85,7 @@ int main(int argc, char *argv[])
     struct mtx_COO mCOO;
     struct mtx_CSR mCSR;
     struct mtx_ELL mELL;
+    struct mtx_ECSR mECSR;
 
     if (argc < 3)
     {
@@ -101,6 +102,8 @@ int main(int argc, char *argv[])
         formats[COO] = 1;
     else if (!strncmp(argv[2], "CSR", 3))
         formats[CSR] = 1;
+    else if (!strncmp(argv[2], "ECSR", 4))
+        formats[ECSR] = 1;
     else if (!strncmp(argv[2], "ELL", 3))
         formats[ELL] = 1;
     else if (!strncmp(argv[2], "vCSR", 4))
@@ -137,6 +140,7 @@ int main(int argc, char *argv[])
     size_t n = mCOO.num_cols;
     mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
     mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
+    mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
     print_matrix(mCOO);
     //print_matrix_csr(mCSR);
@@ -156,6 +160,10 @@ int main(int argc, char *argv[])
             case CSR:
                 spM.M.mCSR = &mCSR;
                 printf("CSR: ");
+                break;
+            case ECSR:
+                printf("ECSR: ");
+                spM.M.mECSR = &mECSR;
                 break;
             case ELL:
                 printf("ELL: ");
@@ -179,6 +187,7 @@ int main(int argc, char *argv[])
     mtx_COO_free(&mCOO);
     mtx_CSR_free(&mCSR);
     mtx_ELL_free(&mELL);
+    mtx_ECSR_free(&mECSR);
 
     return 0;
 }

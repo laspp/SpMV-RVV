@@ -47,6 +47,34 @@ double *spMv_csr(struct mtx_CSR spM, double *v_in, double *v_out)
     return v_out;
 }
 
+double *spMv_ecsr(struct mtx_ECSR spM, double *v_in, double *v_out)
+{
+    //for (size_t i = 0; i < spM.num_rows; i++)
+    //    for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
+    //        v_out[i] += spM.data[j] * v_in[spM.col[j]];
+    size_t ri=0;
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        size_t block_row=0;
+        while(spM.rowptr[ri+1]>=spM.rowptr[ri]){
+            size_t r=block_row+row_offset;
+            size_t col_i=0;
+            for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri+1]; i++)
+            {
+                size_t element_index=spM.blocks[block_i].block_offset+i;
+                v_out[r] += spM.data[element_index] * v_in[col_offset+spM.col[ri]+col_i];
+                col_i++;
+            }
+            ri++;
+            block_row++;
+        }
+        ri++;
+    }
+    return v_out;
+}
+
 double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
 {
     //for (size_t i = 0; i < spM.num_rows; i++)
@@ -291,6 +319,8 @@ double *spMv(matrix spM, double *v_in, double *v_out)
         return spMv_coo(*(spM.M.mCOO), v_in, v_out);
     case CSR:
         return spMv_csr(*(spM.M.mCSR), v_in, v_out);
+    case ECSR:
+        return spMv_ecsr(*(spM.M.mECSR), v_in, v_out);
     case ELL:
         return spMv_ell(*(spM.M.mELL), v_in, v_out);
     case vCSR:
