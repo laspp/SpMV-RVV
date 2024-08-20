@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # Run the spmv_x86
-spike --varch=vlen:4096,elen:64 --isa=rv64gcv pk spmv_rvv ../data/dwt_512.mtx vELL 1 16 16 > spmv_rvv.log
+#spike --varch=vlen:4096,elen:64 --isa=rv64gcv pk spmv_rvv ../data/dwt_512.mtx vELL 1 16 16 > spmv_rvv.log
 #spike --varch=vlen:4096,elen:64 --isa=rv64gcv pk spmv_rvv ../data/dwt_512.mtx vCSR 1 16 16
 
-#spike --varch=vlen:4096,elen:64 --isa=rv64gcv pk spmv_rvv ../data/test.mtx vELL 1 2 2
+spike --varch=vlen:4096,elen:64 --isa=rv64gcv pk spmv_rvv ../data/test.mtx vCSR 0 2 2 > spmv_rvv.log
+#spike --varch=vlen:4096,elen:64 --isa=rv64gcv pk spmv_rvv ../data/test.mtx CSR 0 2 2
