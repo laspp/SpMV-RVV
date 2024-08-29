@@ -106,7 +106,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     
     #ifdef rvv
     int req_vlen, avlen; 
-    size_t i, j;
+    size_t i;
 
    
 
@@ -128,9 +128,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     // iterate over the blocks
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        size_t block_row=0;
         
         // load the values
         asm volatile("vle64.v v1, (%0)" : : "r"(&v_in[0]+col_offset));
@@ -156,24 +154,33 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         #if DEBUG
         for (i = 0; i < spM.blocks[block_i].num_nonzeros; i++)
         {
-            printf("spM.col[%zu] = %d\n", i, spM.col[i+data_block_offset]);
+            printf("spM.col[%zu] = %ld\n", i, spM.col[i+data_block_offset]);
         }
         #endif
 
         data_block_offset += spM.blocks[block_i].num_nonzeros;
     }
 
-    // reduction loop 
+    int req_vlen2, avlen2;
+    double sum=0;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
         size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
         size_t block_row=0;
         while(spM.rowptr[ri]  < spM.blocks[block_i].num_nonzeros){
             size_t r=block_row+row_offset;
-            for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri+1]; i++)
-            {
-                size_t element_index=spM.blocks[block_i].block_offset+i;
+            
+            req_vlen2 = -(spM.rowptr[ri] - spM.rowptr[ri+1]);
+            if (req_vlen2 != 0)
+            {   
+                asm volatile("vsetvli %0, %1, e64, m1, ta, ma" : "=r"(avlen2) : "r"(req_vlen2));
+                // load the values of the vector v_interminediate in v2
+                size_t element_index=spM.blocks[block_i].block_offset+spM.rowptr[ri];
+                asm volatile("vle64.v v1, (%0)" : : "r"(&v_inter[element_index]));
+                asm volatile("vfsub.vv v5, v5, v5"); // set v5 to 0, for reduction
+                asm volatile("vfredsum.vs v1, v1, v5");
+                // store the result
+                asm volatile("vfmv.f.s %0, v1" : "=f"(v_inter[element_index]));
                 v_out[r] += v_inter[element_index];
             }
             ri++;
@@ -182,28 +189,48 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         ri++;
     }
 
+    
+    // reduction loop 
+    
+
+    // for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    // {
+    //     size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+    //     size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+    //     size_t block_row=0;
+    //     while(spM.rowptr[ri]  < spM.blocks[block_i].num_nonzeros){
+    //         size_t r=block_row+row_offset;
+    //         for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri+1]; i++)
+    //         {
+    //             size_t element_index=spM.blocks[block_i].block_offset+i;
+    //             v_out[r] += v_inter[element_index];
+    //         }
+    //         ri++;
+    //         block_row++;
+    //     }
+    //     ri++;
+    // }
+
     free(mask_array);
     
-    #if DEBUG
+    #if DEBUG1
     // store the result 
     // iterate over the rows
     // print the input vector 
-    for (i = 0; i < spM.num_rows; i++)
-    {
-        printf("v_in[%zu] = %f\n", i, v_in[i]);
-    }
-
-    // print the sparse matrix 
-    for (i = 0; i < spM.num_nonzeros; i++)
-    {
-        printf("spM.data[%zu] = %f\n", i, spM.data[i]);
-    }
-
+    
     // print the sparse matrix 
     for (i = 0; i < spM.num_nonzeros; i++)
     {
         printf("v_inter[%zu] = %f\n", i, v_inter[i]);
     }
+    
+    printf("**************\n");
+    for (i = 0; i <= spM.num_nonzeros+1; i++)
+    {
+        printf("spM.row_ptr[%zu] = %ld\n", i, spM.rowptr[i]);
+    }
+
+    
 
 
     #endif
@@ -225,7 +252,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
 
     #ifdef rvv
     int req_vlen, avlen;
-    size_t i, j, r, ri = 0;
+    size_t i, r, ri = 0;
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
     asm volatile("vsetvli %0, %1, e64, m1, tu, mu" : "=r"(avlen) : "r"(req_vlen));
@@ -233,7 +260,6 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     u_int64_t* mask_array = (u_int64_t *)malloc(spM.row_block_size * sizeof(u_int64_t));
 
     size_t data_block_offset = 0;
-    size_t count_rows = 0;
     // iterate over the blocks
     for(i = 0; i < spM.row_block_size; i++)
     {
@@ -243,9 +269,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        size_t block_row=0;
         // create mask for the vector length 
         asm volatile("vle64.v v1, (%0)" : : "r"(&v_in[0]+col_offset));
         // create zero vector for reduction 
@@ -290,8 +314,6 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
         size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        size_t block_row=0;
         // load the initial values of the vector v_out in v1 
         asm volatile("vle64.v v1, (%0)" : : "r"(&v_out[0]+row_offset));
         // load the values of the intermediate vector in v2
