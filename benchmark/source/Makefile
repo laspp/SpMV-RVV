@@ -1,12 +1,14 @@
 #Build dir
 BUILD_DIR = ../build
 # RISC-V 64-bit
-CCrisc = riscv64-unknown-elf-gcc 
+RVV_PATH=/home/epac/Desktop/epac1.5-workshop/etc_tools/etc_tools-master/software/compiler/llvm-EPI-0.7-development-toolchain-cross/bin
+CCrisc = $(RVV_PATH)/riscv64-unknown-elf-gcc 
 #ARCH = rv64imacv
 ARCH = rv64gcv
 CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
+
 
 # x86
 CCx86 = gcc
