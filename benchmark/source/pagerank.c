@@ -1,6 +1,16 @@
 #include "pagerank.h"
 #include "debug.h"
 
+// RISC-V cycle counter
+#ifdef rvv
+unsigned long read_cycles(void)
+{
+  unsigned long cycles;
+  asm volatile ("csrrs %0, 0xc00, x0" : "=r" (cycles) );
+  return cycles;
+}
+#endif 
+
 
 double *damp_pagerank(double *v, size_t n_pages, double dampingFactor)
 {
@@ -64,7 +74,10 @@ double *compute_pagerank(matrix spM, size_t n_pages)
 
 
     #if DEBUG
+    long int start = read_cycles();   
     spMv(spM, pagerank, new_pagerank);
+    long int stop = read_cycles();
+    printf("Cycles: %ld\n", stop-start);
     /*double start=timestamp();
     spMv(spM, pagerank, new_pagerank);
     double stop=timestamp();

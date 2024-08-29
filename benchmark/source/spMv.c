@@ -151,7 +151,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         }
 
         // print the col values
-        #if DEBUG
+        #if DEBUG1
         for (i = 0; i < spM.blocks[block_i].num_nonzeros; i++)
         {
             printf("spM.col[%zu] = %ld\n", i, spM.col[i+data_block_offset]);

@@ -2,7 +2,8 @@
 BUILD_DIR = ../build
 # RISC-V 64-bit
 CCrisc = riscv64-unknown-elf-gcc 
-ARCH = rv64imacv
+#ARCH = rv64imacv
+ARCH = rv64gcv
 CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
