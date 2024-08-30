@@ -87,16 +87,24 @@ int main(int argc, char *argv[])
     struct mtx_ELL mELL;
     struct mtx_ECSR mECSR;
 
+    printf("Hello from here \n");
+    
     if (argc < 3)
     {
         fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] [block_size_column]\n", argv[0]);
         exit(1);
     }
     else
-    {
-        if ((f = fopen(argv[1], "r")) == NULL)
+    {   
+        f = fopen(argv[1], "r");
+        if (f == NULL){
+            printf("File not found \n");
             exit(1);
+        }
     }
+    
+    printf("Hello from here /n");
+    
     SPMV_FORMAT formats[ALL] = {0};
     if (!strncmp(argv[2], "COO", 3))
         formats[COO] = 1;
@@ -138,11 +146,12 @@ int main(int argc, char *argv[])
     if (mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f) != 0)
         exit(1);
     size_t n = mCOO.num_cols;
+  
     mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
     mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
-    print_matrix(mCOO);
+    //print_matrix(mCOO);
     //print_matrix_csr(mCSR);
     //print_matrix_ell(mELL);
     for (int f = COO; f < ALL; f++)
@@ -188,6 +197,6 @@ int main(int argc, char *argv[])
     mtx_CSR_free(&mCSR);
     mtx_ELL_free(&mELL);
     mtx_ECSR_free(&mECSR);
-
+    
     return 0;
 }

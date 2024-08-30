@@ -74,6 +74,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
 
 
     #if DEBUG
+    spMv(spM, pagerank, new_pagerank);
     long int start = read_cycles();   
     spMv(spM, pagerank, new_pagerank);
     long int stop = read_cycles();
