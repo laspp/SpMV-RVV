@@ -1,11 +1,11 @@
 #Build dir
 BUILD_DIR = ../build
-# RISC-V 64-bit
-CCrisc = riscv64-unknown-elf-gcc 
-#ARCH = rv64imacv
-ARCH = rv64gcv
-CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
-TARGET_RVV = $(BUILD_DIR)/spmv_rvv
+# ARM 64-bit with SVE on grace hopper node on FRIDA cluster
+CCarm = gcc
+ARCH = armv8-a+sve #SVE support	
+CFLAGSrisc = -Wall -Wextra -O2 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
+CFLAGS += -fno-tree-vectorize
+TARGET_ARM64 = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
 
 # x86
@@ -14,21 +14,21 @@ CFLAGSx86 = -Wall -Wextra -g -std=gnu99
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 
 SRCS = $(wildcard *.c)
-OBJS_RISCV64 = $(SRCS:.c=.risc.o)
+OBJS_ARM64 = $(SRCS:.c=.risc.o)
 OBJS_x86 = $(SRCS:.c=.x86.o)
 
 
 .PHONY: all clean
 
-riscv64: $(TARGET_RVV)
+arm64: $(TARGET_ARM64)
 x86: $(TARGET_X86)
 
-all: $(TARGET_x86) $(TARGET_RVV)
+all: $(TARGET_x86) $(TARGET_ARM64)
 
 $(TARGET_X86): $(OBJS_x86)
 	$(CCx86) $(LDFLAGS) $^ -o $@
 
-$(TARGET_RVV): $(OBJS_RISCV64)
+$(TARGET_ARM64): $(OBJS_ARM64)
 	$(CCrisc) $(LDFLAGS) $^ -o $@
 
 
@@ -39,4 +39,4 @@ $(TARGET_RVV): $(OBJS_RISCV64)
 	$(CCx86) $(CFLAGSx86) -c $< -o $@
 
 clean:
-	rm -f $(OBJS_x86) $(OBJS_RISCV64) $(TARGET_X86) $(TARGET_RVV)
+	rm -f $(OBJS_x86) $(OBJS_ARM64) $(TARGET_X86) $(TARGET_ARM64)
