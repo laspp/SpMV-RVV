@@ -104,7 +104,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     // allocate vector for intermediate results
     double* v_inter = (double *)malloc(spM.num_nonzeros * sizeof(double));
     
-    #ifdef rvv
+    #ifdef arm_todo
     int req_vlen, avlen; 
     size_t i;
 
@@ -189,27 +189,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         ri++;
     }
 
-    
-    // reduction loop 
-    
-
-    // for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
-    // {
-    //     size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-    //     size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-    //     size_t block_row=0;
-    //     while(spM.rowptr[ri]  < spM.blocks[block_i].num_nonzeros){
-    //         size_t r=block_row+row_offset;
-    //         for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri+1]; i++)
-    //         {
-    //             size_t element_index=spM.blocks[block_i].block_offset+i;
-    //             v_out[r] += v_inter[element_index];
-    //         }
-    //         ri++;
-    //         block_row++;
-    //     }
-    //     ri++;
-    // }
 
     free(mask_array);
     
@@ -250,7 +229,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     // return v_out;
     double* v_inter = (double *)malloc(spM.num_blocks * spM.col_block_size * sizeof(double));
 
-    #ifdef rvv
+    #ifdef arm
     int req_vlen, avlen;
     size_t i, r, ri = 0;
     // set the vector length; It is equal to the row block size of the matrix

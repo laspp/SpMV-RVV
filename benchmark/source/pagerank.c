@@ -4,15 +4,17 @@
 #define ITERS 10
 
 // RISC-V cycle counter
-#ifdef rvv
+#ifdef arm
 unsigned long read_cycles(void)
 {
   unsigned long cycles;
   //asm volatile ("csrrs %0, 0xc00, x0" : "=r" (cycles) );
-  cycles = clock();
+  // __asm__ __volatile__("mrs %0, cntvct_el0" : "=r"(r));
+  __asm__ __volatile__("mrs %0, pmccntr_el0" : "=r"(cycles));
   return cycles;
 }
 #endif 
+
 
 
 double *damp_pagerank(double *v, size_t n_pages, double dampingFactor)
