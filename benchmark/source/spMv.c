@@ -224,7 +224,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
 {
     // // allocate vector for intermediate results
-    // double* v_inter = (double *)malloc(spM.num_blocks * spM.col_block_size * sizeof(double));
+    double* v_inter = (double *)malloc(spM.num_blocks * spM.col_block_size * sizeof(double));
 
     // #ifdef arm
     // size_t i, r, ri = 0;
