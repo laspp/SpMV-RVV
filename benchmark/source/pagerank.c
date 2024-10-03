@@ -3,17 +3,7 @@
 #include <time.h>
 #define ITERS 10
 
-// RISC-V cycle counter
-#ifdef arm
-unsigned long read_cycles(void)
-{
-  unsigned long cycles;
-  //asm volatile ("csrrs %0, 0xc00, x0" : "=r" (cycles) );
-  // __asm__ __volatile__("mrs %0, cntvct_el0" : "=r"(r));
-  __asm__ __volatile__("mrs %0, pmccntr_el0" : "=r"(cycles));
-  return cycles;
-}
-#endif 
+
 
 
 
@@ -83,10 +73,8 @@ double *compute_pagerank(matrix spM, size_t n_pages)
     
     for (size_t i = 0; i <= ITERS; i++)
     {
-        long start = read_cycles();
         spMv(spM, pagerank, new_pagerank);
-        long stop = read_cycles();
-        average_time += (stop-start);
+     
     }
     
     printf("Average time: %f\n", average_time/ITERS);
@@ -114,7 +102,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
         
     }
     #endif
-    printf("Iterations: %d Average time: %f\n", iterations, average_time/iterations);
+    // printf("Iterations: %d Average time: %f\n", iterations, average_time/iterations);
     // Free memory
     free(pagerank);
     return new_pagerank;
