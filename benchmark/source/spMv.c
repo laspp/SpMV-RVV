@@ -226,69 +226,69 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     // // allocate vector for intermediate results
     double* v_inter = (double *)malloc(spM.num_blocks * spM.col_block_size * sizeof(double));
 
-    // #ifdef arm
-    // size_t i, r, ri = 0;
-    // // Mask array for the vector length
+    #ifdef arm
+    size_t i, r, ri = 0;
+    // Mask array for the vector length
 
-    // size_t data_block_offset = 0;
-    // // iterate over the blocks
+    size_t data_block_offset = 0;
+    // iterate over the blocks
 
-    // svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.row_block_size);
+    svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.row_block_size);
 
-    // for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
-    // {
-    //     size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
 
-    //     // generate the predicate register for the vector length
+        // generate the predicate register for the vector length
 
-    //     // load the values of the vector v_in
-    //     // svld1 by the default is the same svld1_f64
-    //     svfloat64_t v1 = svld1_f64(pg, &v_in[col_offset]);
+        // load the values of the vector v_in
+        // svld1 by the default is the same svld1_f64
+        svfloat64_t v1 = svld1_f64(pg, &v_in[col_offset]);
         
-    //     // generate the mask for the values that are not in the current block
-    //     svbool_t pg_mask = svwhilelt_b64((uint64_t)0, (uint64_t)spM.blocks[block_i].num_elementsinrow);
+        // generate the mask for the values that are not in the current block
+        svbool_t pg_mask = svwhilelt_b64((uint64_t)0, (uint64_t)spM.blocks[block_i].num_elementsinrow);
 
-    //     for(r = 0; r < spM.row_block_size ; r++)
-    //     {    
-    //         size_t offset = r * spM.blocks[block_i].num_elementsinrow;
-    //         // load the values of the matrix
-    //         svfloat64_t v2 = svld1_f64(pg_mask, &spM.data[offset + data_block_offset]);
-    //         // load the col index
-    //         svuint64_t v3 = svld1_u64(pg_mask, &spM.col[offset + data_block_offset]);
-    //         // gather the values of the vector v_in according to the col index
-    //         svfloat64_t v4 = svtbl_f64(v1, v3);
-    //         // multiply the values with the data
-    //         v4 = svmul_f64_z(pg_mask, v2, v4);
-    //         // masked reduction
-    //         v_inter[ri] = svadda_f64(pg_mask, 0.0, v4);
-    //         ri++;
-    //     }
-    //     data_block_offset += spM.row_block_size * spM.blocks[block_i].num_elementsinrow;
-    // }
+        for(r = 0; r < spM.row_block_size ; r++)
+        {    
+            size_t offset = r * spM.blocks[block_i].num_elementsinrow;
+            // load the values of the matrix
+            svfloat64_t v2 = svld1_f64(pg_mask, &spM.data[offset + data_block_offset]);
+            // load the col index
+            svuint64_t v3 = svld1_u64(pg_mask, &spM.col[offset + data_block_offset]);
+            // gather the values of the vector v_in according to the col index
+            svfloat64_t v4 = svtbl_f64(v1, v3);
+            // multiply the values with the data
+            v4 = svmul_f64_z(pg_mask, v2, v4);
+            // masked reduction
+            v_inter[ri] = svadda_f64(pg_mask, 0.0, v4);
+            ri++;
+        }
+        data_block_offset += spM.row_block_size * spM.blocks[block_i].num_elementsinrow;
+    }
 
-    // #if DEBUG
-    // for(i = 0; i < spM.num_nonzeros; i++)
-    // {
-    //     printf("v_inter[%zu] = %f\n", i, v_inter[i]);
-    // }
+    #if DEBUG
+    for(i = 0; i < spM.num_nonzeros; i++)
+    {
+        printf("v_inter[%zu] = %f\n", i, v_inter[i]);
+    }
 
-    // // reduction loop
-    // pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.col_block_size);
+    // reduction loop
+    pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.col_block_size);
     
-    // for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
-    // {
-    //     size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-    //     // load the initial values of the vector v_out in v1 
-    //     svfloat64_t v1 = svld1(pg, &v_out[row_offset]);
-    //     // load the values of the intermediate vector in v2
-    //     svfloat64_t v2 = svld1(pg, &v_inter[block_i * spM.col_block_size]);
-    //     // add the values of the intermediate vector to the values of the vector v_out
-    //     v1 = svadd_f64_z(pg, v1, v2);
-    //     // store the result
-    //     svst1(pg, &v_out[row_offset], v1);
-    // }
-    // #endif
-    // #endif
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        // load the initial values of the vector v_out in v1 
+        svfloat64_t v1 = svld1(pg, &v_out[row_offset]);
+        // load the values of the intermediate vector in v2
+        svfloat64_t v2 = svld1(pg, &v_inter[block_i * spM.col_block_size]);
+        // add the values of the intermediate vector to the values of the vector v_out
+        v1 = svadd_f64_z(pg, v1, v2);
+        // store the result
+        svst1(pg, &v_out[row_offset], v1);
+    }
+    #endif
+    #endif
 
     free(v_inter);
     return v_out;

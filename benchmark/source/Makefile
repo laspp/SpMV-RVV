@@ -1,4 +1,5 @@
 #Build dir
+#Great work !! You have successfully compiled the code.
 BUILD_DIR = ../build
 # ARM 64-bit with SVE on grace hopper node on FRIDA cluster
 CCarm = gcc
