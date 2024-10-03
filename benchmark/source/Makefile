@@ -5,7 +5,7 @@ CCarm = gcc
 ARCH = armv8-a+sve #SVE support	
 CFLAGSarm = -Wall -Wextra -O1 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
 CFLAGSarm += -fno-tree-vectorize
-TARGET_ARM64 = $(BUILD_DIR)/spmv_rvv
+TARGET_ARM64 = $(BUILD_DIR)/spmv_arm
 LDFLAGS =
 
 # x86
