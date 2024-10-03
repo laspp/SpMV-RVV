@@ -256,7 +256,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
             // load the col index
             svuint64_t v3 = svld1_u64(pg_mask, &spM.col[offset + data_block_offset]);
             // gather the values of the vector v_in according to the col index
-            svfloat64_t v4 = svtbl2_f64(v2, v3);
+            svfloat64_t v4 = svtbl_f64(v2, v3);
             // multiply the values with the data
             v4 = svmul_f64_z(pg_mask, v2, v4);
             // masked reduction
@@ -273,7 +273,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     }
 
     // reduction loop
-    svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.col_block_size);
+    pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.col_block_size);
     
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
