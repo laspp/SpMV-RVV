@@ -233,19 +233,20 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     size_t data_block_offset = 0;
     // iterate over the blocks
 
+    svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.row_block_size);
+
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
 
         // generate the predicate register for the vector length
-        svbool_t pg = svwhilelt_b64(0, spM.row_block_size);
 
         // load the values of the vector v_in
         // svld1 by the default is the same svld1_f64
         svfloat64_t v1 = svld1_f64(pg, &v_in[col_offset]);
         
         // generate the mask for the values that are not in the current block
-        svbool_t pg_mask = svwhilelt_b64(0, spM.blocks[block_i].num_elementsinrow);
+        svbool_t pg_mask = svwhilelt_b64((uint64_t)0, (uint64_t)spM.blocks[block_i].num_elementsinrow);
 
         for(r = 0; r < spM.row_block_size ; r++)
         {    
@@ -272,7 +273,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     }
 
     // reduction loop
-    svbool_t pg = svwhilelt_b64(0, spM.col_block_size);
+    svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.col_block_size);
     
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
