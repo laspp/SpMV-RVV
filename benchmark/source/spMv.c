@@ -121,6 +121,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         // svld1 by the default is the same svld1_f64
         svfloat64_t v1 = svld1_f64(pg, &v_in[col_offset]);
         
+        printf("spM.blocks[block_i].elementsinrow = %ld\n", spM.blocks[block_i].num_elementsinrow);
         // generate the mask for the values that are not in the current block
         svbool_t pg_mask = svwhilelt_b64((uint64_t)0, (uint64_t)spM.blocks[block_i].num_elementsinrow);
         
@@ -136,7 +137,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
             v4 = svmul_f64_z(pg_mask, v2, v4);
             // store the result
             svst1_f64(pg_mask, &v_inter[i+data_block_offset], v4);
-            //asm volatile("vse64.v v4, (%0)" : : "r"(&v_inter[i + data_block_offset]));
         }
 
         // print the col values
@@ -149,6 +149,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 
         data_block_offset += spM.blocks[block_i].num_nonzeros;
     }
+
 
     int req_vlen2, avlen2;
     double sum=0;
@@ -169,8 +170,9 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
                 size_t element_index = spM.blocks[block_i].block_offset + spM.rowptr[ri];
                 svfloat64_t v1 = svld1_f64(pg, &v_inter[element_index]);
                 
+
                 // Perform reduction
-                double sum = svaddv_f64(pg, v1);
+                sum = svaddv_f64(pg, v1);
                 
                 // Store the result
                 v_out[r] += sum;
@@ -183,7 +185,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 
 
     
-    #if DEBUG1
+    #if DEBUG
     // store the result 
     // iterate over the rows
     // print the input vector 
@@ -199,10 +201,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     {
         printf("spM.row_ptr[%zu] = %ld\n", i, spM.rowptr[i]);
     }
-
-    
-
-
     #endif
 
     #endif
