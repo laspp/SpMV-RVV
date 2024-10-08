@@ -104,25 +104,12 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     // allocate vector for intermediate results
     double* v_inter = (double *)malloc(spM.num_nonzeros * sizeof(double));
     
-    #ifdef arm_todo
-    int req_vlen, avlen; 
-    size_t i;
-
-   
-
-    // set the vector length; It is equal to the row block size of the matrix
-    req_vlen = spM.row_block_size;
-    asm volatile("vsetvli %0, %1, e64, m1, ta, ma" : "=r"(avlen) : "r"(req_vlen));
-
-    size_t ri=0;
+    #ifdef arm
+    size_t i,ri=0;;
 
     // Mask array for the vector length
-    int* mask_array = (int *)malloc(spM.row_block_size * sizeof(int));
-    for (i = 0; i < spM.row_block_size; i++)
-    {
-        mask_array[i] = 0;
-    }
-    // differ data among the blocks, look at the notes 
+    svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)spM.row_block_size);
+
     size_t data_block_offset = 0;
 
     // iterate over the blocks
@@ -130,24 +117,26 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     {
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
         
-        // load the values
-        asm volatile("vle64.v v1, (%0)" : : "r"(&v_in[0]+col_offset));
+         // load the values of the vector v_in
+        // svld1 by the default is the same svld1_f64
+        svfloat64_t v1 = svld1_f64(pg, &v_in[col_offset]);
         
-        for(i = 0; i < spM.blocks[block_i].num_nonzeros ; i=i+avlen)
+        // generate the mask for the values that are not in the current block
+        svbool_t pg_mask = svwhilelt_b64((uint64_t)0, (uint64_t)spM.blocks[block_i].num_elementsinrow);
+        
+        for(i = 0; i < spM.blocks[block_i].num_nonzeros ; i=i+svcntd())
         {    
-            asm volatile("vle64.v v0, (%0)" : : "r"(&mask_array[0]));
-            // // load the values of the matrix
-            asm volatile("vle64.v v2, (%0)" : : "r"(&spM.data[i + data_block_offset]));
-            // move v2 to v4    
-            //asm volatile("vmv.v.v v4, v2");
+            // load the values of the matrix
+            svfloat64_t v2 = svld1_f64(pg_mask, &spM.data[i + data_block_offset]);
             // load the col index
-            asm volatile("vle64.v v3, (%0)" : : "r"(&spM.col[i + data_block_offset]));  
+            svuint64_t v3 = svld1_u64(pg_mask, &spM.col[i + data_block_offset]); 
             // gather the values of the vector v_in according the col index
-            asm volatile("vrgather.vv v4, v1, v3");
+            svfloat64_t v4 = svtbl_f64(v1, v3);
             // multiply the values with the data
-            asm volatile("vfmul.vv v4, v2, v4");
+            v4 = svmul_f64_z(pg_mask, v2, v4);
             // store the result
-            asm volatile("vse64.v v4, (%0)" : : "r"(&v_inter[i + data_block_offset]));
+            svst1_f64(pg_mask, &v_inter[i+data_block_offset], v4);
+            //asm volatile("vse64.v v4, (%0)" : : "r"(&v_inter[i + data_block_offset]));
         }
 
         // print the col values
@@ -173,15 +162,18 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
             req_vlen2 = -(spM.rowptr[ri] - spM.rowptr[ri+1]);
             if (req_vlen2 != 0)
             {   
-                asm volatile("vsetvli %0, %1, e64, m1, ta, ma" : "=r"(avlen2) : "r"(req_vlen2));
-                // load the values of the vector v_interminediate in v2
-                size_t element_index=spM.blocks[block_i].block_offset+spM.rowptr[ri];
-                asm volatile("vle64.v v1, (%0)" : : "r"(&v_inter[element_index]));
-                asm volatile("vfsub.vv v5, v5, v5"); // set v5 to 0, for reduction
-                asm volatile("vfredsum.vs v1, v1, v5");
-                // store the result
-                asm volatile("vfmv.f.s %0, v1" : "=f"(v_inter[element_index]));
-                v_out[r] += v_inter[element_index];
+                // Mask array for the vector length
+                svbool_t pg = svwhilelt_b64((uint64_t)0, (uint64_t)req_vlen2);
+                
+                // Load the values of the vector v_intermediate
+                size_t element_index = spM.blocks[block_i].block_offset + spM.rowptr[ri];
+                svfloat64_t v1 = svld1_f64(pg, &v_inter[element_index]);
+                
+                // Perform reduction
+                double sum = svaddv_f64(pg, v1);
+                
+                // Store the result
+                v_out[r] += sum;
             }
             ri++;
             block_row++;
@@ -190,7 +182,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     }
 
 
-    free(mask_array);
     
     #if DEBUG1
     // store the result 
@@ -239,7 +230,6 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
     {
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
 
-        // generate the predicate register for the vector length
 
         // load the values of the vector v_in
         // svld1 by the default is the same svld1_f64
