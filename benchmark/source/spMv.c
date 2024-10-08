@@ -121,7 +121,6 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         // svld1 by the default is the same svld1_f64
         svfloat64_t v1 = svld1_f64(pg, &v_in[col_offset]);
         
-        printf("spM.blocks[block_i].elementsinrow = %ld\n", spM.blocks[block_i].num_elementsinrow);
         // generate the mask for the values that are not in the current block
         svbool_t pg_mask = svwhilelt_b64((uint64_t)0, (uint64_t)spM.blocks[block_i].num_elementsinrow);
         
@@ -195,12 +194,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     {
         printf("v_inter[%zu] = %f\n", i, v_inter[i]);
     }
-    
-    printf("**************\n");
-    for (i = 0; i <= spM.num_nonzeros+1; i++)
-    {
-        printf("spM.row_ptr[%zu] = %ld\n", i, spM.rowptr[i]);
-    }
+
     #endif
 
     #endif
