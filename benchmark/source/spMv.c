@@ -126,6 +126,8 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
         
         for(i = 0; i < spM.blocks[block_i].num_nonzeros ; i=i+svcntd())
         {    
+            
+            pg_mask = svwhilelt_b64((uint64_t)i, (uint64_t)spM.blocks[block_i].num_nonzeros);
             // load the values of the matrix
             svfloat64_t v2 = svld1_f64(pg_mask, &spM.data[i + data_block_offset]);
             // load the col index
