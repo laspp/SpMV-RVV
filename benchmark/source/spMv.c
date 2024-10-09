@@ -152,7 +152,7 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
     }
 
 
-    int req_vlen2, avlen2;
+    int req_vlen2;
     double sum=0;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
