@@ -4,6 +4,8 @@
 #include "mtx_sparse.h"
 #include "pagerank.h"
 
+// hello from the otherside 
+
 void print_pagerank(double *pagerank, size_t n)
 {
     printf("v_out = [ ");
