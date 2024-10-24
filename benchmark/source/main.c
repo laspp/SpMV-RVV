@@ -143,7 +143,7 @@ int main(int argc, char *argv[])
     mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
     //print_matrix(mCOO);
-    //print_matrix_csr(mCSR);
+    print_matrix_csr(mCSR);
     //print_matrix_ell(mELL);
     for (int f = COO; f < ALL; f++)
     {

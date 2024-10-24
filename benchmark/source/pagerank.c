@@ -1,7 +1,7 @@
 #include "pagerank.h"
 #include "debug.h"
 #include <time.h>
-#define ITERS 10
+#define ITERS 1
 
 // RISC-V cycle counter
 #ifdef rvv
@@ -67,7 +67,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
     {   
         #if DEBUG
         new_pagerank[i] = 0.0;
-        pagerank[i] = i + 1;
+        pagerank[i] = i;
         #else
         pagerank[i] = 1.0 / n_pages;
         #endif
@@ -79,13 +79,9 @@ double *compute_pagerank(matrix spM, size_t n_pages)
     #if DEBUG
     spMv(spM, pagerank, new_pagerank);
     
-    for (size_t i = 0; i <= ITERS; i++)
-    {
-        long start = read_cycles();
-        spMv(spM, pagerank, new_pagerank);
-        long stop = read_cycles();
-        average_time += (stop-start);
-    }
+    
+    
+  
     
     printf("Average time: %f\n", average_time/ITERS);
 
