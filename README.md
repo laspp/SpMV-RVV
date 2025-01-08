@@ -6,19 +6,34 @@ Benchmarking sparse matrices on EPAC.
 
 ## Code organization 
 
-- C/include - Header files  
-- C/src - Source files 
-- C/test/compare_matv_prod.c - main C program for testing SPMV
-- C/rvv - Makefile and script to launch spike using rvv 
-- C/Makefile - Makefile for standard gcc (x86)
-- C/test_c.sh - launching on executable file
-- C/dwt_512.mtx - tested mtx files 
+- ./build - run scripts and executables  
+- ./data - test data sests 
+- ./src - source files
 
+## Build
 
-## how to run
+To build for x86 architecture
+```
+$ make x86 
+```
 
-make 
-./test_c.sh
+To build for riscv vector extension
+```
+$ make riscv64
+```
+
+## Run
+
+To run the bechmark on x86
+```
+$ ./build/run_x86.sh
+```
+
+To run the benchmark on riscv vector extension
+```
+$ ./build/run_rvv.sh
+```
+
 
 ## Litetature
 
@@ -37,14 +52,14 @@ make
 
 ## Compiling riscv code and using spike (Bilberry setup)
 
-0. Load enviormental variables:
+1. Load enviormental variables:
    ```
    export PATH=$PATH:/opt/riscv/bin
    export PATH=$PATH:/opt/riscv-isa-sim/build
     ```
 2. Compile the code using riscv64 gcc 
    ```
-   riscv64-unknown-elf-gcc -O main.c -o main -march=rv64gcv -lm
+   make riscv64
    ```
 3. run spike simulator 
    ```
@@ -54,9 +69,4 @@ make
 ## Code examples: 
 
 1. [Code examples from Miha F. repo](https://github.com/SleepyPandaBear/mag/tree/main/sparse_matrix_converter/code)
-## TODO
-
-- Vzpostaviti razvojo ploščico Allwinner D1 v laboratoriju (network ssh)
-- Pripraviti benchmark suite
-- Pripraviti različne verzije algoritmov za spMV (CSR, COO, ELL, ...)
 

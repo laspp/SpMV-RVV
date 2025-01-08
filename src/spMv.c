@@ -1,5 +1,5 @@
 #include "spMv.h"
-#include "debug.h"
+#include <stdint.h>
 
 
 double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)

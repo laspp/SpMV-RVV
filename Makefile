@@ -1,10 +1,14 @@
 #Build dir
-BUILD_DIR = ../build
+BUILD_DIR = ./build
+#Source dir
+SRC_DIR = ./src
 # RISC-V 64-bit
 CCrisc = riscv64-unknown-elf-gcc 
 #ARCH = rv64imacv
 ARCH = rv64gcv
-CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv -march=$(ARCH) -DIFDEBUG=1
+# Drvv=1 enables compilation of the RVV version of the code
+# DDEBUG=1 enables debug prints 
+CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=1 -DDEBUG=1 -march=$(ARCH)
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
 
@@ -13,7 +17,7 @@ CCx86 = gcc
 CFLAGSx86 = -Wall -Wextra -g -std=gnu99
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 
-SRCS = $(wildcard *.c)
+SRCS = $(wildcard $(SRC_DIR)/*.c)
 OBJS_RISCV64 = $(SRCS:.c=.risc.o)
 OBJS_x86 = $(SRCS:.c=.x86.o)
 
