@@ -1,4 +1,5 @@
 #include "mtx_sparse.h"
+#include <stdint.h>
 
 struct mtx_MM
 {
@@ -24,28 +25,33 @@ int mtx_COO_compare(const void *a, const void *b)
         return 0;
 }
 
-struct mtx_COO * remove_zero_blocks(struct mtx_COO *mCOO){
+struct mtx_COO *remove_zero_blocks(struct mtx_COO *mCOO)
+{
     size_t num_blocks = mCOO->num_blocks;
     size_t block_i = 0;
     size_t block_i_last = 0;
-    //remove zero blocks
-    while(block_i < num_blocks){
-        while(block_i<num_blocks && mCOO->blocks[block_i].num_nonzeros == 0){
+    // remove zero blocks
+    while (block_i < num_blocks)
+    {
+        while (block_i < num_blocks && mCOO->blocks[block_i].num_nonzeros == 0)
+        {
             block_i++;
         }
-        if(block_i < num_blocks){
+        if (block_i < num_blocks)
+        {
             mCOO->blocks[block_i_last] = mCOO->blocks[block_i];
             block_i_last++;
             block_i++;
         }
     }
     mCOO->num_blocks = block_i_last;
-    mCOO->blocks = (block *)realloc(mCOO->blocks, mCOO->num_blocks*sizeof(block));
-    return mCOO;  
+    mCOO->blocks = (block *)realloc(mCOO->blocks, mCOO->num_blocks * sizeof(block));
+    return mCOO;
 }
-struct mtx_COO * compute_block_offsets(struct mtx_COO *mCOO){
+struct mtx_COO *compute_block_offsets(struct mtx_COO *mCOO)
+{
 
-    size_t offset=0;
+    size_t offset = 0;
     for (size_t i = 0; i < mCOO->num_blocks; i++)
     {
         mCOO->blocks[i].block_offset = offset;
@@ -53,7 +59,6 @@ struct mtx_COO * compute_block_offsets(struct mtx_COO *mCOO){
     }
     return mCOO;
 }
-
 
 int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f)
 {
@@ -71,16 +76,19 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t
     // compute number of blocks (inefficient but works if the matrix is not to big)
     size_t num_blocks_row = 0;
     size_t num_blocks_col = 0;
-    if(row_block_size*col_block_size > 0){
+    if (row_block_size * col_block_size > 0)
+    {
         num_blocks_row = (mCOO->num_rows + row_block_size - 1) / (row_block_size);
         num_blocks_col = (mCOO->num_cols + col_block_size - 1) / (col_block_size);
-        mCOO->num_blocks = num_blocks_row*num_blocks_col;
+        mCOO->num_blocks = num_blocks_row * num_blocks_col;
         mCOO->row_block_size = row_block_size;
         mCOO->col_block_size = col_block_size;
-    } else {
-        num_blocks_col=1;
-        num_blocks_row=1;
-        mCOO->num_blocks=1;
+    }
+    else
+    {
+        num_blocks_col = 1;
+        num_blocks_row = 1;
+        mCOO->num_blocks = 1;
         mCOO->row_block_size = mCOO->num_rows;
         mCOO->col_block_size = mCOO->num_cols;
     }
@@ -89,17 +97,21 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t
     mCOO->data = (double *)malloc(mCOO->num_nonzeros * sizeof(double));
     mCOO->col = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
     mCOO->row = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
-    mCOO->blocks = (block *)calloc(mCOO->num_blocks,sizeof(block));
+    mCOO->blocks = (block *)calloc(mCOO->num_blocks, sizeof(block));
     // read data
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
-    {   
+    {
         char line[256];
-        if (fgets(line, sizeof(line), f)) {
+        if (fgets(line, sizeof(line), f))
+        {
             int num_elements = sscanf(line, "%zu %zu %lf", &mMM[i].row, &mMM[i].col, &mMM[i].data);
-            if (num_elements == 3) {
+            if (num_elements == 3)
+            {
                 mMM[i].row--; /* adjust from 1-based to 0-based row/column */
                 mMM[i].col--;
-            } else if (num_elements == 2) {
+            }
+            else if (num_elements == 2)
+            {
                 mMM[i].row--; /* adjust from 1-based to 0-based row/column */
                 mMM[i].col--;
                 mMM[i].data = 1.0;
@@ -112,32 +124,33 @@ int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t
     // compute block sizes
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
     {
-        //compute block index
+        // compute block index
         size_t block_index_row = mMM[i].row / mCOO->row_block_size;
         size_t block_index_col = mMM[i].col / mCOO->col_block_size;
-        size_t block_i = block_index_row*num_blocks_col + block_index_col;
-        if(mCOO->blocks[block_i].num_nonzeros == 0){
+        size_t block_i = block_index_row * num_blocks_col + block_index_col;
+        if (mCOO->blocks[block_i].num_nonzeros == 0)
+        {
             mCOO->blocks[block_i].block_index_row = block_index_row;
             mCOO->blocks[block_i].block_index_col = block_index_col;
         }
         mCOO->blocks[block_i].num_nonzeros++;
     }
     mCOO = compute_block_offsets(mCOO);
-    //reorder elements
+    // reorder elements
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
     {
-        //compute block index
+        // compute block index
         size_t block_index_row = mMM[i].row / mCOO->row_block_size;
         size_t block_index_col = mMM[i].col / mCOO->col_block_size;
-        size_t block_i = block_index_row*num_blocks_col + block_index_col;
-        size_t element_index= mCOO->blocks[block_i].block_offset;
+        size_t block_i = block_index_row * num_blocks_col + block_index_col;
+        size_t element_index = mCOO->blocks[block_i].block_offset;
         mCOO->data[element_index] = mMM[i].data;
-        mCOO->row[element_index] = mMM[i].row%mCOO->row_block_size;
-        mCOO->col[element_index] = mMM[i].col%mCOO->col_block_size;
+        mCOO->row[element_index] = mMM[i].row % mCOO->row_block_size;
+        mCOO->col[element_index] = mMM[i].col % mCOO->col_block_size;
         mCOO->blocks[block_i].block_offset++;
     }
     mCOO = remove_zero_blocks(mCOO);
-    //fix block offsets
+    // fix block offsets
     for (size_t block_i = 0; block_i < mCOO->num_blocks; block_i++)
     {
         mCOO->blocks[block_i].block_offset -= mCOO->blocks[block_i].num_nonzeros;
@@ -167,32 +180,32 @@ int mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO)
 
     mCSR->data = (double *)malloc(mCSR->num_nonzeros * sizeof(double));
     mCSR->col = (size_t *)malloc(mCSR->num_nonzeros * sizeof(size_t));
-    mCSR->blocks = (block *)calloc(mCSR->num_blocks,sizeof(block));
-    mCSR->rowptr = (size_t *)calloc(mCSR->num_blocks*(mCSR->row_block_size + 1), sizeof(size_t));
+    mCSR->blocks = (block *)calloc(mCSR->num_blocks, sizeof(block));
+    mCSR->rowptr = (size_t *)calloc(mCSR->num_blocks * (mCSR->row_block_size + 1), sizeof(size_t));
     size_t total_rows = 0;
     for (size_t b = 0; b < mCOO->num_blocks; b++)
     {
         mCSR->blocks[b] = mCOO->blocks[b];
         mCSR->rowptr[total_rows] = 0;
-        size_t old_r=0;
-        for(size_t i = 0; i < mCSR->blocks[b].num_nonzeros; i++)
+        size_t old_r = 0;
+        for (size_t i = 0; i < mCSR->blocks[b].num_nonzeros; i++)
         {
             size_t element_index = mCSR->blocks[b].block_offset + i;
             mCSR->data[element_index] = mCOO->data[element_index];
             mCSR->col[element_index] = mCOO->col[element_index];
             size_t r = mCOO->row[element_index];
-            while(old_r<r){
+            while (old_r < r)
+            {
                 total_rows++;
                 mCSR->rowptr[total_rows] = i;
                 old_r++;
             }
         }
         total_rows++;
-        mCSR->rowptr[total_rows++] =  mCSR->blocks[b].num_nonzeros;
+        mCSR->rowptr[total_rows++] = mCSR->blocks[b].num_nonzeros;
     }
     return 0;
 }
-
 
 int mtx_CSR_free(struct mtx_CSR *mCSR)
 {
@@ -212,15 +225,16 @@ int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR)
     mELL->num_blocks = mCSR->num_blocks;
     mELL->row_block_size = mCSR->row_block_size;
     mELL->col_block_size = mCSR->col_block_size;
-    mELL->blocks = (block *)calloc(mELL->num_blocks,sizeof(block));
-    size_t ri=0;
-    size_t total_elements=0;
+    mELL->blocks = (block *)calloc(mELL->num_blocks, sizeof(block));
+    size_t ri = 0;
+    size_t total_elements = 0;
     for (size_t b = 0; b < mCSR->num_blocks; b++)
     {
         mELL->blocks[b] = mCSR->blocks[b];
         mELL->blocks[b].num_elementsinrow = 0;
         mELL->blocks[b].block_offset = total_elements;
-        while(mCSR->rowptr[ri]  < mELL->blocks[b].num_nonzeros){
+        while (mCSR->rowptr[ri] < mELL->blocks[b].num_nonzeros)
+        {
             if (mELL->blocks[b].num_elementsinrow < mCSR->rowptr[ri + 1] - mCSR->rowptr[ri])
                 mELL->blocks[b].num_elementsinrow = mCSR->rowptr[ri + 1] - mCSR->rowptr[ri];
             ri++;
@@ -231,17 +245,17 @@ int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR)
     mELL->num_elements = total_elements;
     mELL->data = (double *)calloc(mELL->num_elements, sizeof(double));
     mELL->col = (size_t *)calloc(mELL->num_elements, sizeof(size_t));
-    
-    ri=0;
+
+    ri = 0;
     for (size_t b = 0; b < mELL->num_blocks; b++)
-    {   
-        size_t block_row=0;
-        while(mCSR->rowptr[ri]  < mELL->blocks[b].num_nonzeros)
+    {
+        size_t block_row = 0;
+        while (mCSR->rowptr[ri] < mELL->blocks[b].num_nonzeros)
         {
             for (size_t i = mCSR->rowptr[ri]; i < mCSR->rowptr[ri + 1]; i++)
             {
                 size_t element_index_csr = mCSR->blocks[b].block_offset + i;
-                size_t element_index_ell = mELL->blocks[b].block_offset + block_row*mELL->blocks[b].num_elementsinrow+i-mCSR->rowptr[ri];
+                size_t element_index_ell = mELL->blocks[b].block_offset + block_row * mELL->blocks[b].num_elementsinrow + i - mCSR->rowptr[ri];
                 mELL->data[element_index_ell] = mCSR->data[element_index_csr];
                 mELL->col[element_index_ell] = mCSR->col[element_index_csr];
             }
@@ -270,22 +284,24 @@ int mtx_ECSR_create_from_mtx_CSR(struct mtx_ECSR *mECSR, struct mtx_CSR *mCSR)
     mECSR->num_blocks = mCSR->num_blocks;
     mECSR->row_block_size = mCSR->row_block_size;
     mECSR->col_block_size = mCSR->col_block_size;
-    mECSR->blocks = (block *)calloc(mECSR->num_blocks,sizeof(block));
-    size_t ri=0;
-    size_t total_elements=0;
+    mECSR->blocks = (block *)calloc(mECSR->num_blocks, sizeof(block));
+    size_t ri = 0;
+    size_t total_elements = 0;
     for (size_t b = 0; b < mCSR->num_blocks; b++)
     {
-        size_t block_rows=0;
+        size_t block_rows = 0;
         mECSR->blocks[b] = mCSR->blocks[b];
         mECSR->blocks[b].num_elementsinrow = 0;
         mECSR->blocks[b].block_offset = total_elements;
-        while(mCSR->rowptr[ri]  < mCSR->blocks[b].num_nonzeros){
-            if (mCSR->rowptr[ri]<mCSR->rowptr[ri+1]){
-                size_t first_element = mCSR->col[mCSR->blocks[b].block_offset+mCSR->rowptr[ri]];
-                size_t last_element = mCSR->col[mCSR->blocks[b].block_offset+mCSR->rowptr[ri+1]-1];
-            
-                if (mECSR->blocks[b].num_elementsinrow < last_element - first_element+1)
-                    mECSR->blocks[b].num_elementsinrow = last_element - first_element+1;
+        while (mCSR->rowptr[ri] < mCSR->blocks[b].num_nonzeros)
+        {
+            if (mCSR->rowptr[ri] < mCSR->rowptr[ri + 1])
+            {
+                size_t first_element = mCSR->col[mCSR->blocks[b].block_offset + mCSR->rowptr[ri]];
+                size_t last_element = mCSR->col[mCSR->blocks[b].block_offset + mCSR->rowptr[ri + 1] - 1];
+
+                if (mECSR->blocks[b].num_elementsinrow < last_element - first_element + 1)
+                    mECSR->blocks[b].num_elementsinrow = last_element - first_element + 1;
                 block_rows++;
             }
             ri++;
@@ -295,28 +311,30 @@ int mtx_ECSR_create_from_mtx_CSR(struct mtx_ECSR *mECSR, struct mtx_CSR *mCSR)
     }
     mECSR->num_elements = total_elements;
     mECSR->data = (double *)calloc(mECSR->num_elements, sizeof(double));
-    mECSR->rowptr = (size_t *)calloc(mECSR->num_blocks*(mECSR->row_block_size + 1), sizeof(size_t));
-    mECSR->col = (size_t *)calloc(mECSR->num_blocks*(mECSR->row_block_size + 1), sizeof(size_t));
-    ri=0;
+    mECSR->rowptr = (size_t *)calloc(mECSR->num_blocks * (mECSR->row_block_size + 1), sizeof(size_t));
+    mECSR->col = (size_t *)calloc(mECSR->num_blocks * (mECSR->row_block_size + 1), sizeof(size_t));
+    ri = 0;
     for (size_t b = 0; b < mECSR->num_blocks; b++)
-    {   
-        size_t block_row=0;
+    {
+        size_t block_row = 0;
         mECSR->rowptr[ri] = 0;
-        while(mCSR->rowptr[ri]  < mCSR->blocks[b].num_nonzeros)
+        while (mCSR->rowptr[ri] < mCSR->blocks[b].num_nonzeros)
         {
             for (size_t i = mCSR->rowptr[ri]; i < mCSR->rowptr[ri + 1]; i++)
-            { 
+            {
                 size_t element_index_csr = mCSR->blocks[b].block_offset + i;
-                size_t element_index_ecsr = mECSR->blocks[b].block_offset + block_row*mECSR->blocks[b].num_elementsinrow+mCSR->col[element_index_csr]-mCSR->col[mCSR->blocks[b].block_offset+mCSR->rowptr[ri]];
+                size_t element_index_ecsr = mECSR->blocks[b].block_offset + block_row * mECSR->blocks[b].num_elementsinrow + mCSR->col[element_index_csr] - mCSR->col[mCSR->blocks[b].block_offset + mCSR->rowptr[ri]];
                 mECSR->data[element_index_ecsr] = mCSR->data[element_index_csr];
-                
             }
-            if(mCSR->rowptr[ri]<mCSR->rowptr[ri+1]){
-                mECSR->rowptr[ri+1] = mECSR->rowptr[ri] + mECSR->blocks[b].num_elementsinrow;
+            if (mCSR->rowptr[ri] < mCSR->rowptr[ri + 1])
+            {
+                mECSR->rowptr[ri + 1] = mECSR->rowptr[ri] + mECSR->blocks[b].num_elementsinrow;
                 block_row++;
-                mECSR->col[ri]=mCSR->col[mCSR->blocks[b].block_offset+mCSR->rowptr[ri]];
-            } else {
-                mECSR->rowptr[ri+1] = mECSR->rowptr[ri];
+                mECSR->col[ri] = mCSR->col[mCSR->blocks[b].block_offset + mCSR->rowptr[ri]];
+            }
+            else
+            {
+                mECSR->rowptr[ri + 1] = mECSR->rowptr[ri];
             }
             ri++;
         }
@@ -331,6 +349,90 @@ int mtx_ECSR_free(struct mtx_ECSR *mECSR)
     free(mECSR->blocks);
     free(mECSR->rowptr);
     free(mECSR->col);
+
+    return 0;
+}
+
+int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
+{
+    mDIA->num_nonzeros = mCOO->num_nonzeros;
+    mDIA->num_rows = mCOO->num_rows;
+    mDIA->num_cols = mCOO->num_cols;
+    mDIA->num_blocks = mCOO->num_blocks;
+    mDIA->row_block_size = mCOO->row_block_size;
+    mDIA->col_block_size = mCOO->col_block_size;
+    mDIA->blocks = (block *)calloc(mDIA->num_blocks, sizeof(block));
+    mDIA->data_blocks = (struct mtx_DIA_block *)calloc(mDIA->num_blocks, sizeof(struct mtx_DIA_block));
+
+    for (size_t i = 0; i < mCOO->num_blocks; i++)
+    {
+        mDIA->blocks[i] = mCOO->blocks[i];
+
+        size_t *possible_diagonals = (size_t *)calloc(mCOO->num_rows + mCOO->num_cols - 1, sizeof(size_t));
+        size_t *diagonals_to_data = (size_t *)calloc(mCOO->num_rows + mCOO->num_cols - 1, sizeof(size_t));
+
+        size_t num_diagonals = 0;
+        size_t max_col = 0;
+        for (size_t j = 0; j < mCOO->blocks[i].num_nonzeros; j++)
+        {
+            const size_t element_index = mCOO->blocks[i].block_offset + j;
+            const size_t row = mCOO->row[element_index] % mCOO->row_block_size;
+            const size_t col = mCOO->col[element_index] % mCOO->col_block_size;
+            max_col = col > max_col ? col : max_col;
+            const size_t diagonal = col - row;
+
+            if (possible_diagonals[diagonal + mCOO->num_rows - 1] == 0)
+            {
+                possible_diagonals[diagonal + mCOO->num_rows - 1] = 1;
+                num_diagonals++;
+            }
+        }
+
+        mDIA->data_blocks[i].longest_diagonal = max_col + 1;
+        mDIA->data_blocks[i].num_diagonals = num_diagonals;
+        mDIA->data_blocks[i].offsets = (int *)calloc(num_diagonals, sizeof(int));
+        mDIA->data_blocks[i].data = (double *)calloc(num_diagonals * mDIA->data_blocks[i].longest_diagonal, sizeof(double));
+
+        size_t insert_idx = 0;
+        for (size_t j = 0; j < mCOO->num_rows + mCOO->num_cols - 1; j++)
+        {
+            if (possible_diagonals[j] == 1)
+            {
+                diagonals_to_data[j] = insert_idx;
+                mDIA->data_blocks[i].offsets[insert_idx++] = (int)j - (int)mCOO->num_rows + 1;
+            }
+        }
+
+        for (size_t j = 0; j < mCOO->blocks[i].num_nonzeros; j++)
+        {
+            const size_t element_index = mCOO->blocks[i].block_offset + j;
+            const size_t row = mCOO->row[element_index] % mCOO->row_block_size;
+            const size_t col = mCOO->col[element_index] % mCOO->col_block_size;
+            const size_t diagonal = col - row;
+            const double value = mCOO->data[element_index];
+
+            const size_t diagonal_idx = diagonal + mCOO->num_rows - 1;
+
+            const size_t column_offset = mDIA->data_blocks[i].offsets[diagonals_to_data[diagonal_idx]] <= 0 ? 0 : mDIA->data_blocks[i].offsets[diagonals_to_data[diagonal_idx]];
+
+            const size_t data_idx = diagonals_to_data[diagonal_idx] * mDIA->data_blocks[i].longest_diagonal + (col - column_offset);
+            mDIA->data_blocks[i].data[data_idx] = value;
+        }
+
+        free(possible_diagonals);
+        free(diagonals_to_data);
+    }
+}
+
+int mtx_DIA_free(struct mtx_DIA *mDIA)
+{
+    for (size_t i = 0; i < mDIA->num_blocks; ++i)
+    {
+        free(mDIA->data_blocks[i].offsets);
+        free(mDIA->data_blocks[i].data);
+    }
+    free(mDIA->data_blocks);
+    free(mDIA->blocks);
 
     return 0;
 }
