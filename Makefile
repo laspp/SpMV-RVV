@@ -1,31 +1,43 @@
 #Build dir
 BUILD_DIR = ./build
+TEST_DIR  := ./tests
 #Source dir
 SRC_DIR = ./src
 # RISC-V 64-bit
 CCrisc = riscv64-unknown-elf-gcc 
+CXXrisc = riscv64-unknown-elf-g++
 #ARCH = rv64imacv
 ARCH = rv64gcv
 # Drvv=1 enables compilation of the RVV version of the code
 # DDEBUG=1 enables debug prints 
 CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=1 -DDEBUG=1 -march=$(ARCH)
+CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=1 -DDEBUG=1 -march=$(ARCH) -Isrc
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
+LDLIBS    := -lgtest -lgtest_main -pthread
 
 # x86
 CCx86 = gcc
+CXX = g++
 CFLAGSx86 = -Wall -Wextra -g -std=gnu99
+CXXFLAGS = -Wall -Wextra -g -std=c++11 -Isrc
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 
 SRCS = $(wildcard $(SRC_DIR)/*.c)
 OBJS_RISCV64 = $(SRCS:.c=.risc.o)
 OBJS_x86 = $(SRCS:.c=.x86.o)
 
+TEST_FILES := $(wildcard $(TEST_DIR)/*.cpp)
+TEST_OBJ_FILES := $(patsubst $(TEST_DIR)/%.cpp,$(TEST_DIR)/%.test.o,$(TEST_FILES))
+
+# Filter out the main object file from the x86 object files
+OBJ_FOR_TEST := $(filter-out ./src/main.x86.o, $(OBJS_x86))
 
 .PHONY: all clean
 
 riscv64: $(TARGET_RVV)
 x86: $(TARGET_X86)
+test: $(BUILD_DIR)/test
 
 all: $(TARGET_x86) $(TARGET_RVV)
 
@@ -44,3 +56,9 @@ $(TARGET_RVV): $(OBJS_RISCV64)
 
 clean:
 	rm -f $(OBJS_x86) $(OBJS_RISCV64) $(TARGET_X86) $(TARGET_RVV)
+
+$(TEST_DIR)/%.test.o: $(TEST_DIR)/%.cpp
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/test: $(TEST_OBJ_FILES) $(OBJ_FOR_TEST)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDLIBS)
