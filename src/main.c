@@ -16,9 +16,9 @@ void print_pagerank(double *pagerank, size_t n)
 
 void print_matrix(struct mtx_COO m)
 {
-    printf("Matrix contents by blocks:\n");
+    printf("COO Matrix contents by blocks:\n");
     for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
-    {   
+    {
         printf("NNZ in block: %zu\n", m.blocks[block_i].num_nonzeros);
         for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
         {
@@ -27,47 +27,6 @@ void print_matrix(struct mtx_COO m)
         }
         printf("\n");
     }
-}
-
-void print_matrix_csr(struct mtx_CSR m)
-{
-    printf("CSR Matrix contents by blocks:\n");
-    size_t ri = 0;
-    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
-    {
-        while (m.rowptr[ri] < m.blocks[block_i].num_nonzeros)
-        {
-            for (size_t i = m.rowptr[ri]; i < m.rowptr[ri + 1]; i++)
-            {
-                size_t element_index = m.blocks[block_i].block_offset + i;
-                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, m.rowptr[ri], m.col[element_index], m.data[element_index]);
-            }
-            ri++;
-        }
-        ri++;
-        printf("\n");
-    }
-}
-
-void print_matrix_ell(struct mtx_ELL m)
-{   
-    printf("ELL Matrix contents by blocks:\n");
-    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
-    {
-        for (size_t r = 0; r < m.row_block_size; r++)
-        {   
-            //printf("NNZ: %zu\n", m.blocks[block_i].num_nonzeros);
-            //printf("NNZ/NER: %zu\n", m.blocks[block_i].num_nonzeros/m.blocks[block_i].num_elementsinrow);
-            for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
-            {
-                size_t element_index = m.blocks[block_i].block_offset + r * m.blocks[block_i].num_elementsinrow + i;
-                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r, m.col[element_index], m.data[element_index]);
-            }
-        }
-        printf("\n");
-    }
-    printf("Number of rows: %zu \n",m.num_rows);
-
 }
 
 void benchmark(matrix spM, size_t n, int print_result)
@@ -117,7 +76,7 @@ int main(int argc, char *argv[])
     }
     else
     {
-        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] [block_size_column] [print (1 - yes)/(0 - no)]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print (1 - yes)/(0 - no)] [block_size_row] [block_size_column] [print (1 - yes)/(0 - no)]\n", argv[0]);
         exit(1);
     }
 
@@ -142,9 +101,6 @@ int main(int argc, char *argv[])
     mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
-    //print_matrix(mCOO);
-    print_matrix_csr(mCSR);
-    //print_matrix_ell(mELL);
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -155,10 +111,18 @@ int main(int argc, char *argv[])
             {
             case COO:
                 spM.M.mCOO = &mCOO;
+                if (print_result)
+                {
+                    print_matrix(mCOO);
+                }
                 printf("COO: ");
                 break;
             case CSR:
                 spM.M.mCSR = &mCSR;
+                if (print_result)
+                {
+                    print_matrix_csr(mCSR);
+                }
                 printf("CSR: ");
                 break;
             case ECSR:
@@ -166,8 +130,12 @@ int main(int argc, char *argv[])
                 spM.M.mECSR = &mECSR;
                 break;
             case ELL:
-                printf("ELL: ");
+                if (print_result)
+                {
+                    print_matrix_ell(mELL);
+                }
                 spM.M.mELL = &mELL;
+                printf("ELL: ");
                 break;
             case vCSR:
                 printf("vCSR: ");

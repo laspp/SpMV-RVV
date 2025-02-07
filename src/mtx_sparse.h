@@ -142,6 +142,10 @@ extern "C"
     int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO);
     int mtx_DIA_free(struct mtx_DIA *mDIA);
 
+    void print_matrix(struct mtx_COO m);
+    void print_matrix_csr(struct mtx_CSR m);
+    void print_matrix_ell(struct mtx_ELL m);
+
 #endif
 
 #ifdef __cplusplus

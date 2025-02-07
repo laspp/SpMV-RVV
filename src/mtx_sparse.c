@@ -202,7 +202,8 @@ int mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO)
             }
         }
         total_rows++;
-        mCSR->rowptr[total_rows++] = mCSR->blocks[b].num_nonzeros;
+        mCSR->rowptr[total_rows] = mCSR->blocks[b].num_nonzeros;
+        total_rows++;
     }
     return 0;
 }
@@ -228,6 +229,7 @@ int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR)
     mELL->blocks = (block *)calloc(mELL->num_blocks, sizeof(block));
     size_t ri = 0;
     size_t total_elements = 0;
+    //find number of elements in fow for each block
     for (size_t b = 0; b < mCSR->num_blocks; b++)
     {
         mELL->blocks[b] = mCSR->blocks[b];
@@ -247,23 +249,44 @@ int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR)
     mELL->col = (size_t *)calloc(mELL->num_elements, sizeof(size_t));
 
     ri = 0;
+    // copy data
+    // row-major order
+    // for (size_t b = 0; b < mELL->num_blocks; b++)
+    // {
+    //     size_t block_row = 0;
+    //     while (mCSR->rowptr[ri] < mELL->blocks[b].num_nonzeros)
+    //     {
+    //         for (size_t i = mCSR->rowptr[ri]; i < mCSR->rowptr[ri + 1]; i++)
+    //         {
+    //             size_t element_index_csr = mCSR->blocks[b].block_offset + i;
+    //             size_t element_index_ell = mELL->blocks[b].block_offset + block_row * mELL->blocks[b].num_elementsinrow + (i - mCSR->rowptr[ri]);
+    //             mELL->data[element_index_ell] = mCSR->data[element_index_csr];
+    //             mELL->col[element_index_ell] = mCSR->col[element_index_csr];
+    //         }
+    //         ri++;
+    //         block_row++;
+    //     }
+    //     ri++;
+    // }
+    // column-major order
     for (size_t b = 0; b < mELL->num_blocks; b++)
     {
-        size_t block_row = 0;
+        size_t block_col = 0;
         while (mCSR->rowptr[ri] < mELL->blocks[b].num_nonzeros)
         {
             for (size_t i = mCSR->rowptr[ri]; i < mCSR->rowptr[ri + 1]; i++)
             {
                 size_t element_index_csr = mCSR->blocks[b].block_offset + i;
-                size_t element_index_ell = mELL->blocks[b].block_offset + block_row * mELL->blocks[b].num_elementsinrow + i - mCSR->rowptr[ri];
+                size_t element_index_ell = mELL->blocks[b].block_offset + (i - mCSR->rowptr[ri]) * mELL->row_block_size + block_col;
                 mELL->data[element_index_ell] = mCSR->data[element_index_csr];
                 mELL->col[element_index_ell] = mCSR->col[element_index_csr];
             }
             ri++;
-            block_row++;
+            block_col++;
         }
         ri++;
     }
+
     return 0;
 }
 
@@ -422,6 +445,7 @@ int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
         free(possible_diagonals);
         free(diagonals_to_data);
     }
+    return 0;
 }
 
 int mtx_DIA_free(struct mtx_DIA *mDIA)
@@ -435,4 +459,54 @@ int mtx_DIA_free(struct mtx_DIA *mDIA)
     free(mDIA->blocks);
 
     return 0;
+}
+
+void print_matrix_csr(struct mtx_CSR m)
+{
+    printf("CSR Matrix contents by blocks:\n");
+    size_t ri = 0;
+    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
+    {   
+        size_t ri_b = 0;
+        while (m.rowptr[ri] < m.blocks[block_i].num_nonzeros)
+        {
+            for (size_t i = m.rowptr[ri]; i < m.rowptr[ri + 1]; i++)
+            {
+                size_t element_index = m.blocks[block_i].block_offset + i;
+                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, ri_b, m.col[element_index], m.data[element_index]);
+            }
+            ri++;
+            ri_b++;
+        }
+        ri++;
+        printf("\n");
+    }
+}
+
+void print_matrix_ell(struct mtx_ELL m)
+{   
+    printf("ELL Matrix contents by blocks:\n");
+    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
+    {
+        for (size_t r = 0; r < m.row_block_size; r++)
+        {   
+            //printf("NNZ: %zu\n", m.blocks[block_i].num_nonzeros);
+            //printf("NNZ/NER: %zu\n", m.blocks[block_i].num_nonzeros/m.blocks[block_i].num_elementsinrow);
+            // row-major order
+            // for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
+            // {
+            //     size_t element_index = m.blocks[block_i].block_offset + r * m.blocks[block_i].num_elementsinrow + i;
+            //     printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r, m.col[element_index], m.data[element_index]);
+            // }
+            // column-major order
+            for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
+            { 
+                size_t element_index = i * m.row_block_size + m.blocks[block_i].block_offset + r;
+                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r, m.col[element_index], m.data[element_index]);
+            }
+        }
+        printf("\n");
+    }
+    printf("Number of rows: %zu \n",m.num_rows);
+
 }

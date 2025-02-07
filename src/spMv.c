@@ -86,11 +86,21 @@ double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
     {
         size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        // row-major order multiplication
+        // for (size_t r = 0; r < spM.row_block_size; r++)
+        // {
+        //     for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
+        //     {
+        //         size_t element_index = r * spM.blocks[block_i].num_elementsinrow + spM.blocks[block_i].block_offset + i;
+        //         v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
+        //     }
+        // }
+        // column-major order multiplication
         for (size_t r = 0; r < spM.row_block_size; r++)
         {
             for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
             {
-                size_t element_index = r * spM.blocks[block_i].num_elementsinrow + spM.blocks[block_i].block_offset + i;
+                size_t element_index = i * spM.row_block_size + spM.blocks[block_i].block_offset + r;
                 v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
             }
         }
