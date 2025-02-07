@@ -14,28 +14,15 @@ void print_pagerank(double *pagerank, size_t n)
     printf("]\n");
 }
 
-void print_matrix(struct mtx_COO m)
-{
-    printf("COO Matrix contents by blocks:\n");
-    for (size_t block_i = 0; block_i < m.num_blocks; block_i++)
-    {
-        printf("NNZ in block: %zu\n", m.blocks[block_i].num_nonzeros);
-        for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
-        {
-            size_t element_index = m.blocks[block_i].block_offset + i;
-            printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, m.row[element_index], m.col[element_index], m.data[element_index]);
-        }
-        printf("\n");
-    }
-}
 
-void benchmark(matrix spM, size_t n, int print_result)
+void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
 {
-    double *pagerank = compute_pagerank(spM, n);
+    double *pagerank = compute_pagerank(spM, n, 100, &stats);
     if (print_result)
         print_pagerank(pagerank, n);
     // release memory
     free(pagerank);
+    print_stats(stats,1);
 }
 
 int main(int argc, char *argv[])
@@ -94,13 +81,16 @@ int main(int argc, char *argv[])
     }
 
     // create sparse matrices
-    if (mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f) != 0)
-        exit(1);
+    char *matrix_name;
+    (matrix_name = strrchr(argv[1], '/')) ? ++matrix_name : (matrix_name = argv[1]);
+    struct mtx_stats stats_COO=mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
+    printf("Matrix: %s Rows: %zu Cols: %zu Nonzeros: %zu Blocks: %zu\n", matrix_name, mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);  
     size_t n = mCOO.num_cols;
-    mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
-    mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
+    struct mtx_stats stats_CSR=mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
+    struct mtx_stats stats_ELL=mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
-    printf("Matrix : %s rows: %lu, cols: %lu, nonzero: %lu, blocks: %lu\n", argv[1], mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);
+    printf("\n");
+    struct mtx_stats stats;
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -113,8 +103,9 @@ int main(int argc, char *argv[])
                 spM.M.mCOO = &mCOO;
                 if (print_result)
                 {
-                    print_matrix(mCOO);
+                    print_matrix_coo(mCOO);
                 }
+                stats=stats_COO;
                 printf("COO: ");
                 break;
             case CSR:
@@ -123,6 +114,7 @@ int main(int argc, char *argv[])
                 {
                     print_matrix_csr(mCSR);
                 }
+                stats=stats_CSR;
                 printf("CSR: ");
                 break;
             case ECSR:
@@ -135,6 +127,7 @@ int main(int argc, char *argv[])
                     print_matrix_ell(mELL);
                 }
                 spM.M.mELL = &mELL;
+                stats=stats_ELL;
                 printf("ELL: ");
                 break;
             case vCSR:
@@ -147,7 +140,7 @@ int main(int argc, char *argv[])
                 break;
             }
             // Benchmarking
-            benchmark(spM, n, print_result);
+            benchmark(spM, n, stats, print_result);
         }
     }
     printf("\n");

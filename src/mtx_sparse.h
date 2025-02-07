@@ -24,6 +24,9 @@ extern "C"
         ALL
     } SPMV_FORMAT;
 
+    #define STRFORMAT(format) #format
+
+    extern const char *str_spmv_format[];
     typedef union u_mtx
     {
         struct mtx_COO *mCOO;
@@ -127,13 +130,26 @@ extern "C"
         size_t num_elements;
     };
 
-    int mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f);
+    struct mtx_stats
+    {   SPMV_FORMAT format;
+        size_t rows;
+        size_t cols;
+        size_t blocks;
+        size_t nonzero_elements;
+        size_t total_elements;
+        size_t memory_footprint;
+        size_t flops;
+        unsigned int iterations;
+        double time;
+    };
+
+    struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f);
     int mtx_COO_free(struct mtx_COO *mCOO);
 
-    int mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO);
+    struct mtx_stats mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO);
     int mtx_CSR_free(struct mtx_CSR *mCSR);
 
-    int mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR);
+    struct mtx_stats mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CSR *mCSR);
     int mtx_ELL_free(struct mtx_ELL *mELL);
 
     int mtx_ECSR_create_from_mtx_CSR(struct mtx_ECSR *mECSR, struct mtx_CSR *mCSR);
@@ -142,9 +158,10 @@ extern "C"
     int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO);
     int mtx_DIA_free(struct mtx_DIA *mDIA);
 
-    void print_matrix(struct mtx_COO m);
+    void print_matrix_coo(struct mtx_COO m);
     void print_matrix_csr(struct mtx_CSR m);
     void print_matrix_ell(struct mtx_ELL m);
+    void print_stats(struct mtx_stats, int header);
 
 #endif
 

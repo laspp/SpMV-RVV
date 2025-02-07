@@ -411,3 +411,22 @@ double *spMv(matrix spM, double *v_in, double *v_out)
         return v_in;
     }
 }
+
+size_t get_flops_spMv(struct mtx_stats stats){
+    size_t flops = 0;
+    switch (stats.format)
+    {
+    case COO:
+        flops = 2 * stats.nonzero_elements;
+        break;
+    case CSR:
+        flops = 2 * stats.nonzero_elements;
+        break;
+    case ELL:
+        flops = 2 * stats.total_elements;
+        break;
+    default:
+        break;
+    }
+    return flops;
+}
