@@ -51,10 +51,10 @@ void print_p(double *pagerank, double *new_pagerank, size_t n)
     printf("\n");
 }
 
-double *compute_pagerank(matrix spM, size_t n_pages)
+double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats)
 {
-    double *pagerank = (double *)calloc(n_pages ,sizeof(double));
-    double *new_pagerank = (double *)calloc(n_pages ,sizeof(double));
+    double *pagerank = (double *)calloc(n_pages, sizeof(double));
+    double *new_pagerank = (double *)calloc(n_pages, sizeof(double));
     double *temp_pagerank;
     double damping_factor = 0.85;
     double epsilon = 0.0001;
@@ -63,7 +63,7 @@ double *compute_pagerank(matrix spM, size_t n_pages)
 
     // Initialize pagerank values
     for (size_t i = 0; i < n_pages; i++)
-    {   
+    {
         #if DEBUG
         new_pagerank[i] = 0.0;
         pagerank[i] = i;
@@ -74,40 +74,31 @@ double *compute_pagerank(matrix spM, size_t n_pages)
     // R(t+1)=dMR(t)+(1-d)e/n*1
     // Iterate until convergence
 
-
     #if DEBUG
     spMv(spM, pagerank, new_pagerank);
-    
-    
-    
-  
-    
-    printf("Average time: %f\n", average_time/ITERS);
-
-    /*double start=timestamp();
-    spMv(spM, pagerank, new_pagerank);
-    double stop=timestamp();
-    average_time += (stop-start);*/
-    #else 
+    print_p(pagerank, new_pagerank, n_pages);
+    #else
     for (;;)
-    {   
+    {
         memset(new_pagerank, 0, n_pages * sizeof(double));
-        double start=timestamp();
+        double start = timestamp();
         new_pagerank = spMv(spM, pagerank, new_pagerank);
-        double stop=timestamp();
-        average_time += (stop-start);
+        double stop = timestamp();
+        average_time += (stop - start);
         new_pagerank = damp_pagerank(new_pagerank, n_pages, damping_factor);
         temp_pagerank = pagerank;
         pagerank = new_pagerank;
         new_pagerank = temp_pagerank;
 
-        if (check_convergence(pagerank, new_pagerank, n_pages, epsilon))
+        if (check_convergence(pagerank, new_pagerank, n_pages, epsilon) || iterations >= max_iterations)
             break;
         iterations++;
-        
     }
+    stats->iterations = iterations;
+    stats->time = average_time;
+    stats->flops = get_flops_spMv(*stats);
     #endif
-    printf("Iterations: %d Average time: %f\n", iterations, average_time/iterations);
+    //printf("Iterations: %d Average time: %f\n", iterations, average_time / iterations);
     // Free memory
     free(pagerank);
     return new_pagerank;

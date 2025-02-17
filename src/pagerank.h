@@ -15,7 +15,7 @@ extern "C"
 #include "mtx_sparse.h"
 #include "spMv.h"
 
-double *compute_pagerank(matrix spM, size_t n_pages);
+double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats);
 
 #endif
 
