@@ -28,16 +28,15 @@ OBJS_RISCV64 = $(SRCS:.c=.risc.o)
 OBJS_x86 = $(SRCS:.c=.x86.o)
 
 TEST_FILES := $(wildcard $(TEST_DIR)/*.cpp)
-TEST_OBJ_FILES := $(patsubst $(TEST_DIR)/%.cpp,$(TEST_DIR)/%.test.o,$(TEST_FILES))
-
-# Filter out the main object file from the x86 object files
 OBJ_FOR_TEST := $(filter-out ./src/main.x86.o, $(OBJS_x86))
+TEST_EXE=$(TEST_FILES:.cpp=)
 
 .PHONY: all clean
 
 riscv64: $(TARGET_RVV)
 x86: $(TARGET_X86)
-test: $(BUILD_DIR)/test
+
+test: $(TEST_EXE)
 
 all: $(TARGET_x86) $(TARGET_RVV)
 
@@ -47,7 +46,6 @@ $(TARGET_X86): $(OBJS_x86)
 $(TARGET_RVV): $(OBJS_RISCV64)
 	$(CCrisc) $(LDFLAGS) $^ -o $@
 
-
 %.risc.o: %.c
 	$(CCrisc)  $(CFLAGSrisc) -c $< -o $@
 
@@ -56,9 +54,10 @@ $(TARGET_RVV): $(OBJS_RISCV64)
 
 clean:
 	rm -f $(OBJS_x86) $(OBJS_RISCV64) $(TARGET_X86) $(TARGET_RVV)
+	rm -f $(TEST_OBJ_FILES) $(TEST_EXE)
 
 $(TEST_DIR)/%.test.o: $(TEST_DIR)/%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/test: $(TEST_OBJ_FILES) $(OBJ_FOR_TEST)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDLIBS)
+$(TEST_DIR)/%: $(TEST_DIR)/%.test.o $(OBJ_FOR_TEST)
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDLIBS)
