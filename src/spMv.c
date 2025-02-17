@@ -15,7 +15,8 @@ double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)
         for (size_t i = 0; i < spM.blocks[block_i].num_nonzeros; i++)
         {
             size_t element_index = spM.blocks[block_i].block_offset + i;
-            v_out[spM.row[element_index] + row_offset] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
+            v_out[spM.row[element_index] + row_offset] +=
+                spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
         }
     }
     return v_out;
@@ -91,8 +92,8 @@ double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
         // {
         //     for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
         //     {
-        //         size_t element_index = r * spM.blocks[block_i].num_elementsinrow + spM.blocks[block_i].block_offset + i;
-        //         v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
+        //         size_t element_index = r * spM.blocks[block_i].num_elementsinrow + spM.blocks[block_i].block_offset +
+        //         i; v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
         //     }
         // }
         // column-major order multiplication
@@ -412,7 +413,8 @@ double *spMv(matrix spM, double *v_in, double *v_out)
     }
 }
 
-size_t get_flops_spMv(struct mtx_stats stats){
+size_t get_flops_spMv(struct mtx_stats stats)
+{
     size_t flops = 0;
     switch (stats.format)
     {
