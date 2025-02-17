@@ -9,7 +9,6 @@ extern "C"
 #define MTX_SPARSE
 
 #include <stdio.h>
-#include <stdio.h>
 #include <stdlib.h>
 
     typedef enum E_SPMV_FORMAT
@@ -24,11 +23,10 @@ extern "C"
         ALL
     } SPMV_FORMAT;
 
-    #define STRFORMAT(format) #format
+#define STRFORMAT(format) #format
 
     extern const char *str_spmv_format[];
-    typedef union u_mtx
-    {
+    typedef union u_mtx {
         struct mtx_COO *mCOO;
         struct mtx_CSR *mCSR;
         struct mtx_ECSR *mECSR;
@@ -131,7 +129,8 @@ extern "C"
     };
 
     struct mtx_stats
-    {   SPMV_FORMAT format;
+    {
+        SPMV_FORMAT format;
         size_t rows;
         size_t cols;
         size_t blocks;
@@ -143,7 +142,8 @@ extern "C"
         double time;
     };
 
-    struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f);
+    struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size,
+                                              FILE *f);
     int mtx_COO_free(struct mtx_COO *mCOO);
 
     struct mtx_stats mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO);

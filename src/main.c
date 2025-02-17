@@ -1,8 +1,8 @@
+#include "mtx_sparse.h"
+#include "pagerank.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "mtx_sparse.h"
-#include "pagerank.h"
 
 void print_pagerank(double *pagerank, size_t n)
 {
@@ -14,7 +14,6 @@ void print_pagerank(double *pagerank, size_t n)
     printf("]\n");
 }
 
-
 void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
 {
     double *pagerank = compute_pagerank(spM, n, 100, &stats);
@@ -22,7 +21,7 @@ void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
         print_pagerank(pagerank, n);
     // release memory
     free(pagerank);
-    print_stats(stats,1);
+    print_stats(stats, 1);
 }
 
 int main(int argc, char *argv[])
@@ -35,7 +34,10 @@ int main(int argc, char *argv[])
 
     if (argc < 3)
     {
-        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] [block_size_column]\n", argv[0]);
+        fprintf(stderr,
+                "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] "
+                "[block_size_column]\n",
+                argv[0]);
         exit(1);
     }
     else
@@ -63,7 +65,10 @@ int main(int argc, char *argv[])
     }
     else
     {
-        fprintf(stderr, "Usage: %s [martix-market-filename] [format] [print (1 - yes)/(0 - no)] [block_size_row] [block_size_column] [print (1 - yes)/(0 - no)]\n", argv[0]);
+        fprintf(stderr,
+                "Usage: %s [martix-market-filename] [format] [print (1 - yes)/(0 - no)] [block_size_row] "
+                "[block_size_column] [print (1 - yes)/(0 - no)]\n",
+                argv[0]);
         exit(1);
     }
 
@@ -83,11 +88,12 @@ int main(int argc, char *argv[])
     // create sparse matrices
     char *matrix_name;
     (matrix_name = strrchr(argv[1], '/')) ? ++matrix_name : (matrix_name = argv[1]);
-    struct mtx_stats stats_COO=mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
-    printf("Matrix: %s Rows: %zu Cols: %zu Nonzeros: %zu Blocks: %zu\n", matrix_name, mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.num_blocks);  
+    struct mtx_stats stats_COO = mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
+    printf("Matrix: %s Rows: %zu Cols: %zu Nonzeros: %zu Blocks: %zu\n", matrix_name, mCOO.num_rows, mCOO.num_cols,
+           mCOO.num_nonzeros, mCOO.num_blocks);
     size_t n = mCOO.num_cols;
-    struct mtx_stats stats_CSR=mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
-    struct mtx_stats stats_ELL=mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
+    struct mtx_stats stats_CSR = mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
+    struct mtx_stats stats_ELL = mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("\n");
     struct mtx_stats stats;
@@ -105,7 +111,7 @@ int main(int argc, char *argv[])
                 {
                     print_matrix_coo(mCOO);
                 }
-                stats=stats_COO;
+                stats = stats_COO;
                 printf("COO: ");
                 break;
             case CSR:
@@ -114,7 +120,7 @@ int main(int argc, char *argv[])
                 {
                     print_matrix_csr(mCSR);
                 }
-                stats=stats_CSR;
+                stats = stats_CSR;
                 printf("CSR: ");
                 break;
             case ECSR:
@@ -127,7 +133,7 @@ int main(int argc, char *argv[])
                     print_matrix_ell(mELL);
                 }
                 spM.M.mELL = &mELL;
-                stats=stats_ELL;
+                stats = stats_ELL;
                 printf("ELL: ");
                 break;
             case vCSR:

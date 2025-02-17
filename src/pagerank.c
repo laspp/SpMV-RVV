@@ -6,13 +6,12 @@
 #ifdef rvv
 unsigned long read_cycles(void)
 {
-  unsigned long cycles;
-  //asm volatile ("csrrs %0, 0xc00, x0" : "=r" (cycles) );
-  cycles = clock();
-  return cycles;
+    unsigned long cycles;
+    // asm volatile ("csrrs %0, 0xc00, x0" : "=r" (cycles) );
+    cycles = clock();
+    return cycles;
 }
-#endif 
-
+#endif
 
 double *damp_pagerank(double *v, size_t n_pages, double dampingFactor)
 {
@@ -64,20 +63,20 @@ double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations
     // Initialize pagerank values
     for (size_t i = 0; i < n_pages; i++)
     {
-        #if DEBUG
+#if DEBUG
         new_pagerank[i] = 0.0;
         pagerank[i] = i;
-        #else
+#else
         pagerank[i] = 1.0 / n_pages;
-        #endif
+#endif
     }
     // R(t+1)=dMR(t)+(1-d)e/n*1
     // Iterate until convergence
 
-    #if DEBUG
+#if DEBUG
     spMv(spM, pagerank, new_pagerank);
     print_p(pagerank, new_pagerank, n_pages);
-    #else
+#else
     for (;;)
     {
         memset(new_pagerank, 0, n_pages * sizeof(double));
@@ -97,9 +96,9 @@ double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations
     stats->iterations = iterations;
     stats->time = average_time;
     stats->flops = get_flops_spMv(*stats);
-    #endif
-    //printf("Iterations: %d Average time: %f\n", iterations, average_time / iterations);
-    // Free memory
+#endif
+    // printf("Iterations: %d Average time: %f\n", iterations, average_time / iterations);
+    //  Free memory
     free(pagerank);
     return new_pagerank;
 }

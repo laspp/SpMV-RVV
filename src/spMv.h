@@ -1,19 +1,17 @@
 #ifdef __cplusplus
 
-extern "C" 
+extern "C"
 {
 
 #endif
 #include "mtx_sparse.h"
 #ifndef SPMV
 #define SPMV
-double *spMv(matrix, double *, double *);
-
+    double *spMv(matrix, double *, double *);
 
 #endif
 
 #ifdef __cplusplus
-
 }
 
 #endif
