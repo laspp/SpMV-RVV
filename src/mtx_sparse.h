@@ -139,6 +139,7 @@ extern "C"
         size_t memory_footprint;
         size_t flops;
         unsigned int iterations;
+        unsigned long cycles;
         double time;
     };
 

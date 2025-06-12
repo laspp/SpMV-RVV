@@ -112,7 +112,6 @@ int main(int argc, char *argv[])
                     print_matrix_coo(mCOO);
                 }
                 stats = stats_COO;
-                printf("COO: ");
                 break;
             case CSR:
                 spM.M.mCSR = &mCSR;
@@ -121,11 +120,10 @@ int main(int argc, char *argv[])
                     print_matrix_csr(mCSR);
                 }
                 stats = stats_CSR;
-                printf("CSR: ");
                 break;
             case ECSR:
-                printf("ECSR: ");
                 spM.M.mECSR = &mECSR;
+                stats = stats_CSR;
                 break;
             case ELL:
                 if (print_result)
@@ -134,16 +132,25 @@ int main(int argc, char *argv[])
                 }
                 spM.M.mELL = &mELL;
                 stats = stats_ELL;
-                printf("ELL: ");
                 break;
             case vCSR:
-                printf("vCSR: ");
                 spM.M.mCSR = &mCSR;
+                 if (print_result)
+                {
+                    print_matrix_csr(mCSR);
+                }
+                stats = stats_CSR;
+                stats.format=vCSR;
                 break;
             case vELL:
-                printf("vELL: ");
+                if (print_result)
+                {
+                    print_matrix_ell(mELL);
+                }
+                //printf("vELL: \n");
                 spM.M.mELL = &mELL;
-                break;
+                stats=stats_ELL;
+                stats.format=vELL;
             }
             // Benchmarking
             benchmark(spM, n, stats, print_result);

@@ -815,6 +815,12 @@ size_t get_flops_spMv(struct mtx_stats stats)
     case ELL:
         flops = 2 * stats.total_elements;
         break;
+    case vELL:
+        flops = 2 * stats.total_elements;
+        break;
+    case vCSR:
+        flops = 2 * stats.nonzero_elements;
+        break;
     default:
         break;
     }
