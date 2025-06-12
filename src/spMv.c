@@ -1,7 +1,6 @@
 #include "spMv.h"
 #include <math.h>
 #include <stdint.h>
-#define rvv 1
 
 
 double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)

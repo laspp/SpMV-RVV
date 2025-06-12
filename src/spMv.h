@@ -8,6 +8,7 @@ extern "C"
 #ifndef SPMV
 #define SPMV
     double *spMv(matrix, double *, double *);
+    double *spMv_coo(struct mtx_COO, double *, double *);
 
 #endif
 
