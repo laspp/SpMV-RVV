@@ -57,8 +57,9 @@ double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations
     double *temp_pagerank;
     double damping_factor = 0.85;
     double epsilon = 0.0001;
-    int iterations = 1;
+    unsigned int iterations = 1;
     double average_time = 0.0;
+    unsigned long average_cycles = 0;
 
     // Initialize pagerank values
     for (size_t i = 0; i < n_pages; i++)

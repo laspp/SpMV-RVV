@@ -20,6 +20,13 @@ void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
     if (print_result)
         print_pagerank(pagerank, n);
     // release memory
+    stats.result= 0.0;
+    size_t im=1;
+    for(size_t i = 0; i < n; i++)
+    {
+        stats.result += (pagerank[i]-stats.result)/im;
+        im++;
+    }
     free(pagerank);
     print_stats(stats, 1);
 }

@@ -141,6 +141,7 @@ extern "C"
         unsigned int iterations;
         unsigned long cycles;
         double time;
+        double result;
     };
 
     struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size,

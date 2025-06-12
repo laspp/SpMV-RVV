@@ -9,6 +9,7 @@ extern "C"
 #define SPMV
     double *spMv(matrix, double *, double *);
     double *spMv_coo(struct mtx_COO, double *, double *);
+    size_t get_flops_spMv(struct mtx_stats);
 
 #endif
 

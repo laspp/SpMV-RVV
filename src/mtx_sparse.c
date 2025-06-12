@@ -572,9 +572,9 @@ void print_stats(struct mtx_stats stats, int header)
     // header
     if (header)
     {
-        printf("FORMAT\tROWS\tCOLS\tBLOCKS\tTOTAL\tNNZ\tMEM[B]\tFLOPS\tITERS\tTIME\t       CYCLES\n");
+        printf("FORMAT\tROWS\tCOLS\tBLOCKS\tTOTAL\tNNZ\tMEM[B]\tFLOPS\tITERS\tTIME\t        CYCLES\tRESULT\n");
     }
-    printf("%s\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%d\t%f\t%ld\n", str_spmv_format[stats.format], stats.rows, stats.cols,
+    printf("%s\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%d\t%f\t%ld\t%f\n", str_spmv_format[stats.format], stats.rows, stats.cols,
            stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint, stats.flops,
-           stats.iterations, stats.time, stats.cycles);
+           stats.iterations, stats.time, stats.cycles, stats.result);
 }
