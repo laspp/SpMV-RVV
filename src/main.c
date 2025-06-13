@@ -142,6 +142,10 @@ int main(int argc, char *argv[])
             //     printf("ECSR: ");
             //     spM.M.mECSR = &mECSR;
             //     break;
+            case DIA:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                break;
             case ELL:
                 if (print_result)
                 {
@@ -168,6 +172,11 @@ int main(int argc, char *argv[])
                 spM.M.mELL = &mELL;
                 stats=stats_ELL;
                 stats.format=vELL;
+                break;
+            case vDIA:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                break;
             }
             // Benchmarking
             benchmark(spM, n, stats, print_result);

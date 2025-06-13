@@ -613,6 +613,9 @@ size_t get_flops_spMv(struct mtx_stats stats)
     case CSR:
         flops = 2 * stats.nonzero_elements;
         break;
+    case DIA:
+        flops = 2 * stats.nonzero_elements;
+        break;
     case ELL:
         flops = 2 * stats.total_elements;
         break;
@@ -620,6 +623,9 @@ size_t get_flops_spMv(struct mtx_stats stats)
         flops = 2 * stats.total_elements;
         break;
     case vCSR:
+        flops = 2 * stats.nonzero_elements;
+        break;
+    case vDIA:
         flops = 2 * stats.nonzero_elements;
         break;
     default:
