@@ -120,7 +120,7 @@ fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 }
 
 // Todo: implement the lmul version of the vcsr
-double *spMv_vcsr_memgather(struct mtx_CSR spM, double *v_in, double *v_out)
+fp_t *spMv_vcsr_memgather(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
 {
  
 #ifdef rvv
@@ -295,7 +295,7 @@ double *spMv_vcsr_memgather(struct mtx_CSR spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv_vcsr_vgather(struct mtx_CSR spM, double *v_in, double *v_out)
+fp_t *spMv_vcsr_vgather(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
 {
 
 #ifdef rvv
@@ -303,7 +303,7 @@ double *spMv_vcsr_vgather(struct mtx_CSR spM, double *v_in, double *v_out)
     size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
     int begin_vec, end_vec;
-    double temp;
+    fp_t temp;
     
     // get maximum number of elements in the vector
     req_vlen = -1; 
@@ -390,7 +390,7 @@ double *spMv_vcsr_vgather(struct mtx_CSR spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
@@ -455,7 +455,7 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
 
 
 // v1_lmul version: relies on gather instruction and loads/saves the output when we enter a new row block. Employs also 
-double *spMv_vell_memgather(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell_memgather(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
 #ifdef rvv
     int req_vlen, avlen, lmul, max_vlen;
@@ -549,7 +549,7 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 }
 
 
-double *spMv_vdia_vgather(struct mtx_DIA spM, double *v_in, double *v_out)
+fp_t *spMv_vdia_vgather(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {   
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
     
@@ -618,7 +618,7 @@ double *spMv_vdia_vgather(struct mtx_DIA spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv_vdia(struct mtx_DIA spM, double *v_in, double *v_out)
+fp_t *spMv_vdia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {   
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
     
@@ -640,7 +640,7 @@ double *spMv_vdia(struct mtx_DIA spM, double *v_in, double *v_out)
         return v_out; // return the output vector without any changes
     }
 
-    double *v_help = (double *)malloc(spM.row_block_size * sizeof(double));
+    fp_t *v_help = (fp_t *)malloc(spM.row_block_size * sizeof(fp_t));
 
     asm volatile("vid.v v28");
    
@@ -693,7 +693,7 @@ double *spMv_vdia(struct mtx_DIA spM, double *v_in, double *v_out)
 }
 
 
-double *spMv(matrix spM, double *v_in, double *v_out)
+fp_t *spMv(matrix spM, fp_t *v_in, fp_t *v_out)
 {
     switch (spM.format)
     {
