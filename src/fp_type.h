@@ -1,0 +1,41 @@
+// fp_type.h
+
+#ifndef FP_TYPE_H
+#define FP_TYPE_H
+
+#include <math.h>
+#include <stdio.h>
+
+// Usage:
+// Pass -DUSE_DOUBLE to the compiler to use double precision.
+// Otherwise, single precision (float) will be used.
+
+#ifdef USE_DOUBLE
+typedef double fp_t;
+#define FP_EPSILON 1e-12
+#define FP_FMT "%.12lf"
+#define FP_SCANF_FMT "%lf"
+#define fp_sqrt sqrt
+#define fp_abs fabs
+#define fp_pow pow
+#define fp_exp exp
+#define fp_log log
+#define fp_sin sin
+#define fp_cos cos
+#define fp_tan tan
+#else
+typedef float fp_t;
+#define FP_EPSILON 1e-6f
+#define FP_FMT "%.6f"
+#define FP_SCANF_FMT "%f"
+#define fp_sqrt sqrtf
+#define fp_abs fabsf
+#define fp_pow powf
+#define fp_exp expf
+#define fp_log logf
+#define fp_sin sinf
+#define fp_cos cosf
+#define fp_tan tanf
+#endif
+
+#endif // FP_TYPE_H

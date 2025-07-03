@@ -13,7 +13,7 @@ unsigned long read_cycles(void)
 }
 
 
-double *damp_pagerank(double *v, size_t n_pages, double dampingFactor)
+fp_t *damp_pagerank(fp_t *v, size_t n_pages, fp_t dampingFactor)
 {
     for (size_t i = 0; i < n_pages; i++)
     {
@@ -22,7 +22,7 @@ double *damp_pagerank(double *v, size_t n_pages, double dampingFactor)
     return v;
 }
 
-int check_convergence(double *v1, double *v2, size_t n_pages, double epsilon)
+int check_convergence(fp_t *v1, fp_t *v2, size_t n_pages, double epsilon)
 {
     double sum = 0.0;
     for (size_t i = 0; i < n_pages; i++)
@@ -41,7 +41,7 @@ double timestamp()
     return (double)tv.tv_sec + (double)tv.tv_usec / 1000000.0;
 }
 
-void print_p(double *pagerank, double *new_pagerank, size_t n)
+void print_p(fp_t *pagerank, fp_t *new_pagerank, size_t n)
 {
     for (size_t i = 0; i < n; i++)
     {
@@ -50,15 +50,15 @@ void print_p(double *pagerank, double *new_pagerank, size_t n)
     printf("\n");
 }
 
-double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats)
+fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats)
 {
-    double *pagerank = (double *)calloc(n_pages, sizeof(double));
-    double *new_pagerank = (double *)calloc(n_pages, sizeof(double));
-    double *temp_pagerank;
-    double damping_factor = 0.85;
+    fp_t *pagerank = (fp_t *)calloc(n_pages, sizeof(fp_t));
+    fp_t *new_pagerank = (fp_t *)calloc(n_pages, sizeof(fp_t));
+    fp_t *temp_pagerank;
+    fp_t damping_factor = 0.85;
     double epsilon = 0.0001;
     unsigned int iterations = 1;
-    double average_time = 0.0;
+    fp_t average_time = 0.0;
     unsigned long average_cycles = 0;
 
     // Initialize pagerank values
@@ -80,7 +80,7 @@ double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations
 #else
     for (;;)
     {
-        memset(new_pagerank, 0, n_pages * sizeof(double));
+        memset(new_pagerank, 0, n_pages * sizeof(fp_t));
         double start = timestamp();
         unsigned long cycles_start=read_cycles();
         new_pagerank = spMv(spM, pagerank, new_pagerank);

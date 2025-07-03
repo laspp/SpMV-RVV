@@ -10,6 +10,7 @@ extern "C"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include "fp_type.h"
 
     typedef enum E_SPMV_FORMAT
     {
@@ -54,7 +55,7 @@ extern "C"
     {
         size_t *row;
         size_t *col;
-        double *data;
+        fp_t *data;
         block *blocks;
         size_t num_blocks;
         size_t row_block_size;
@@ -68,7 +69,7 @@ extern "C"
     {
         size_t *rowptr;
         size_t *col;
-        double *data;
+        fp_t *data;
         block *blocks;
         size_t num_blocks;
         size_t row_block_size;
@@ -81,7 +82,7 @@ extern "C"
     struct mtx_ELL // ELLiptic (developed by authors of ellipctic package)
     {
         size_t *col;
-        double *data;
+        fp_t *data;
         block *blocks;
         size_t num_blocks;
         size_t row_block_size;
@@ -96,7 +97,7 @@ extern "C"
     {
         size_t *rowptr;
         size_t *col;
-        double *data;
+        fp_t *data;
         block *blocks;
         size_t num_blocks;
         size_t row_block_size;
@@ -112,7 +113,7 @@ extern "C"
         size_t longest_diagonal;
         size_t num_diagonals;
         int *offsets;
-        double *data;
+        fp_t *data;
     };
 
     struct mtx_DIA
@@ -141,7 +142,7 @@ extern "C"
         unsigned int iterations;
         unsigned long cycles;
         double time;
-        double result;
+        fp_t result;
     };
 
     struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size,

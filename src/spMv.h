@@ -5,10 +5,11 @@ extern "C"
 
 #endif
 #include "mtx_sparse.h"
+#include "fp_type.h"
 #ifndef SPMV
 #define SPMV
-    double *spMv(matrix, double *, double *);
-    double *spMv_coo(struct mtx_COO, double *, double *);
+    fp_t *spMv(matrix, fp_t *, fp_t *);
+    fp_t *spMv_coo(struct mtx_COO, fp_t *, fp_t *);
     size_t get_flops_spMv(struct mtx_stats);
 
 #endif

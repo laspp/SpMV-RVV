@@ -10,8 +10,8 @@ CXXrisc = riscv64-unknown-elf-g++
 ARCH = rv64gcv
 # Drvv=1 enables compilation of the RVV version of the code
 # DDEBUG=1 enables debug prints 
-CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=1 -DDEBUG=1 -march=$(ARCH)
-CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=1 -DDEBUG=1 -march=$(ARCH) -Isrc
+CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=0 -DDEBUG=1 -DUSE_DOUBLE -march=$(ARCH)
+CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=0 -DDEBUG=1 -DUSE_DOUBLE -march=$(ARCH) -Isrc
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
 LDLIBS    := -lgtest -lgtest_main -pthread
@@ -19,7 +19,7 @@ LDLIBS    := -lgtest -lgtest_main -pthread
 # x86
 CCx86 = gcc
 CXX = g++
-CFLAGSx86 = -Wall -Wextra -g -std=gnu99
+CFLAGSx86 = -Wall -Wextra -g -std=gnu99 
 CXXFLAGS = -Wall -Wextra -g -std=c++11 -Isrc
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 

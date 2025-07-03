@@ -8,6 +8,7 @@ extern "C"
 #ifndef PAGERANK
 #define PAGERANK
 #include "mtx_sparse.h"
+#include "fp_type.h"
 #include "spMv.h"
 #include <math.h>
 #include <stdio.h>
@@ -15,7 +16,7 @@ extern "C"
 #include <string.h>
 #include <sys/time.h>
 
-    double *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats);
+    fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats);
 
 #endif
 

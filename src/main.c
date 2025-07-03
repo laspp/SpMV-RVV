@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void print_pagerank(double *pagerank, size_t n)
+void print_pagerank(fp_t *pagerank, size_t n)
 {
     printf("v_out = [ ");
     for (size_t i = 0; i < n; i++)
@@ -16,7 +16,7 @@ void print_pagerank(double *pagerank, size_t n)
 
 void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
 {
-    double *pagerank = compute_pagerank(spM, n, 100, &stats);
+    fp_t *pagerank = compute_pagerank(spM, n, 10, &stats);
     if (print_result)
         print_pagerank(pagerank, n);
     // release memory

@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 
-double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)
+fp_t *spMv_coo(struct mtx_COO spM, fp_t *v_in, fp_t *v_out)
 {
     // for (size_t i = 0; i < spM.num_nonzeros; i++)
     //     v_out[spM.row[i]] += spM.data[i] * v_in[spM.col[i]];
@@ -23,7 +23,7 @@ double *spMv_coo(struct mtx_COO spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv_csr(struct mtx_CSR spM, double *v_in, double *v_out)
+fp_t *spMv_csr(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
 {
     // for (size_t i = 0; i < spM.num_rows; i++)
     //     for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
@@ -52,7 +52,7 @@ double *spMv_csr(struct mtx_CSR spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv_ecsr(struct mtx_ECSR spM, double *v_in, double *v_out)
+fp_t *spMv_ecsr(struct mtx_ECSR spM, fp_t *v_in, fp_t *v_out)
 {
     // for (size_t i = 0; i < spM.num_rows; i++)
     //     for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
@@ -82,7 +82,7 @@ double *spMv_ecsr(struct mtx_ECSR spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
     // for (size_t i = 0; i < spM.num_rows; i++)
     //     for (size_t j = 0; j < spM.num_elementsinrow; j++)
@@ -119,18 +119,19 @@ double *spMv_ell(struct mtx_ELL spM, double *v_in, double *v_out)
 }
 
 
-double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
+fp_t *spMv_vcsr(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
 {
     // allocate vector for intermediate results
-    double *v_inter = (double *)malloc(spM.num_nonzeros * sizeof(double));
-    uint64_t *v_help = (uint64_t *)malloc(spM.row_block_size * sizeof(double));
+    fp_t *v_inter = (fp_t *)malloc(spM.num_nonzeros * sizeof(fp_t));
+    // check this, is it correct?
+    uint64_t *v_help = (uint64_t *)malloc(spM.row_block_size * sizeof(fp_t));
 
 #ifdef rvv
     int avlen, traverse;
     size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
     int begin_vec, end_vec;
-    double temp;
+    fp_t temp;
     
     // set the vector length; It is equal to the row block size of the matrix
     asm volatile("vsetvli %0, %1, e64, m1, tu, mu" : "=r"(avlen) : "r"(spM.row_block_size));
@@ -274,18 +275,19 @@ double *spMv_vcsr(struct mtx_CSR spM, double *v_in, double *v_out)
 }
 
 
-double *spMv_vcsr_back(struct mtx_CSR spM, double *v_in, double *v_out)
+fp_t *spMv_vcsr_back(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
 {
     // allocate vector for intermediate results
-    double *v_inter = (double *)malloc(spM.num_nonzeros * sizeof(double));
-    uint64_t *v_help = (uint64_t *)malloc(spM.row_block_size * sizeof(double));
+    fp_t *v_inter = (fp_t *)malloc(spM.num_nonzeros * sizeof(fp_t));
+    // check this is it correct?
+    uint64_t *v_help = (uint64_t *)malloc(spM.row_block_size * sizeof(fp_t));
 
 #ifdef rvv
     int avlen, traverse;
     size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
     int begin_vec, end_vec;
-    double temp;
+    fp_t temp;
 
     // set the vector length; It is equal to the row block size of the matrix
     asm volatile("vsetvli %0, %1, e64, m1, ta, ma" : "=r"(avlen) : "r"(spM.row_block_size));
@@ -433,7 +435,7 @@ double *spMv_vcsr_back(struct mtx_CSR spM, double *v_in, double *v_out)
 }
 
 // v2 version: relies on vector gather instruction and loads/saves the output when we enter a new row block
-double *spMv_vell_vrgather(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell_vrgather(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
@@ -490,7 +492,7 @@ double *spMv_vell_vrgather(struct mtx_ELL spM, double *v_in, double *v_out)
 }
 
 // _vrgather_lmul version: relies on vector gather instruction and loads/saves the output when we enter a new row block. Employs also LMUL > 1
-double *spMv_vell_vrgather_lmul(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell_vrgather_lmul(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
@@ -549,7 +551,7 @@ double *spMv_vell_vrgather_lmul(struct mtx_ELL spM, double *v_in, double *v_out)
 }
 
 // _vrgather_lmul version: relies on vector gather instruction and loads/saves the output when we enter a new row block. Employs also LMUL > 1
-double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
@@ -599,14 +601,14 @@ double *spMv_vell(struct mtx_ELL spM, double *v_in, double *v_out)
 }
 
 // v1 version: relies on gather instruction and loads/saves the output when we enter a new row block
-double *spMv_vell_v1(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell_v1(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
     int req_vlen, avlen;
     size_t r = 0;
     
-    //double *v_inter = (double *)malloc(spM.num_nonzeros * sizeof(double));
+    //fp_t *v_inter = (fp_t *)malloc(spM.num_nonzeros * sizeof(fp_t));
 
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
@@ -649,14 +651,14 @@ double *spMv_vell_v1(struct mtx_ELL spM, double *v_in, double *v_out)
 }
 
 // v1_lmul version: relies on gather instruction and loads/saves the output when we enter a new row block. Employs also 
-double *spMv_vell_v1_lmul(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell_v1_lmul(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
     int req_vlen, avlen;
     size_t r = 0;
     
-    //double *v_inter = (double *)malloc(spM.num_nonzeros * sizeof(double));
+    //fp_t *v_inter = (fp_t *)malloc(spM.num_nonzeros * sizeof(fp_t));
 
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
@@ -698,7 +700,7 @@ double *spMv_vell_v1_lmul(struct mtx_ELL spM, double *v_in, double *v_out)
 
 
 // Basic version of the vell. The row is always saved before entering the new block
-double *spMv_vell_basic(struct mtx_ELL spM, double *v_in, double *v_out)
+fp_t *spMv_vell_basic(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 {
    
 #ifdef rvv
@@ -748,7 +750,7 @@ double *spMv_vell_basic(struct mtx_ELL spM, double *v_in, double *v_out)
 #define MAX(x, y) (((x) > (y)) ? (x) : (y))
 #define MIN(x, y) (((x) < (y)) ? (x) : (y))
 
-double *spMv_dia(struct mtx_DIA spM, double *v_in, double *v_out)
+fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
@@ -761,7 +763,7 @@ double *spMv_dia(struct mtx_DIA spM, double *v_in, double *v_out)
             const int diagonal_offset = data_block->offsets[i];
             for (size_t j = 0; j < data_block->longest_diagonal; j++)
             {
-                const double val = data_block->data[i * data_block->longest_diagonal + j];
+                const fp_t val = data_block->data[i * data_block->longest_diagonal + j];
                 const size_t mtx_col = j + MAX(0, diagonal_offset);
                 const size_t mtx_row = j - MIN(diagonal_offset, 0);
 
@@ -778,7 +780,7 @@ double *spMv_dia(struct mtx_DIA spM, double *v_in, double *v_out)
     return v_out;
 }
 
-double *spMv(matrix spM, double *v_in, double *v_out)
+fp_t *spMv(matrix spM, fp_t *v_in, fp_t *v_out)
 {
     switch (spM.format)
     {
