@@ -8,10 +8,16 @@ CCrisc = riscv64-unknown-elf-gcc
 CXXrisc = riscv64-unknown-elf-g++
 #ARCH = rv64imacv
 ARCH = rv64gcv
+
+# Configuration
+DEBUG =	0 # Enable debug prints
+FLOAT_TYPE = USE_FLOAT #USE_FLOAT or USE_DOUBLE
+rvv = 0 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
+
 # Drvv=1 enables compilation of the RVV version of the code
 # DDEBUG=1 enables debug prints 
-CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=0 -DDEBUG=1 -DUSE_DOUBLE -march=$(ARCH)
-CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=0 -DDEBUG=1 -DUSE_DOUBLE -march=$(ARCH) -Isrc
+CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
+CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
 LDLIBS    := -lgtest -lgtest_main -pthread
@@ -19,8 +25,8 @@ LDLIBS    := -lgtest -lgtest_main -pthread
 # x86
 CCx86 = gcc
 CXX = g++
-CFLAGSx86 = -Wall -Wextra -g -std=gnu99 
-CXXFLAGS = -Wall -Wextra -g -std=c++11 -Isrc
+CFLAGSx86 = -Wall -Wextra -g -std=gnu99 -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE)
+CXXFLAGS = -Wall -Wextra -g -std=c++11 -Isrc -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE)
 TARGET_X86 = $(BUILD_DIR)/spmv_x86
 
 SRCS = $(wildcard $(SRC_DIR)/*.c)

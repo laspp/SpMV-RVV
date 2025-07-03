@@ -1,7 +1,6 @@
 #include "spMv.h"
 #include <math.h>
 #include <stdint.h>
-#define rvv 1
 
 
 fp_t *spMv_coo(struct mtx_COO spM, fp_t *v_in, fp_t *v_out)
@@ -551,6 +550,7 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 
 fp_t *spMv_vdia_vgather(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {   
+#ifdef rvv
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
     
     // get maximum number of elements in the vector
@@ -615,11 +615,13 @@ fp_t *spMv_vdia_vgather(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
             asm volatile("vse64.v v12, (%0)" : : "r"(&v_out[row_offset]));
         }
     }
+#endif
     return v_out;
 }
 
 fp_t *spMv_vdia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {   
+#ifdef rvv
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
     
     // get maximum number of elements in the vector
@@ -689,6 +691,7 @@ fp_t *spMv_vdia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
         }
         
     }
+#endif
     return v_out;
 }
 
@@ -706,7 +709,7 @@ fp_t *spMv(matrix spM, fp_t *v_in, fp_t *v_out)
     case ELL:
         return spMv_ell(*(spM.M.mELL), v_in, v_out);
     case vCSR: 
-        return spMv_vcsr(*(spM.M.mCSR), v_in, v_out);
+        return spMv_vcsr_memgather(*(spM.M.mCSR), v_in, v_out);
     case vELL:
         return spMv_vell(*(spM.M.mELL), v_in, v_out);
     case DIA:
