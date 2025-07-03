@@ -14,7 +14,7 @@
 typedef double fp_t;
 #define FP_EPSILON 1e-12
 #define FP_FMT "%.12lf"
-#define FP_SCANF_FMT "%lf"
+#define FP_SCANF_FMT %lf
 #define fp_sqrt sqrt
 #define fp_abs fabs
 #define fp_pow pow
@@ -27,7 +27,7 @@ typedef double fp_t;
 typedef float fp_t;
 #define FP_EPSILON 1e-6f
 #define FP_FMT "%.6f"
-#define FP_SCANF_FMT "%f"
+#define FP_SCANF_FMT %f
 #define fp_sqrt sqrtf
 #define fp_abs fabsf
 #define fp_pow powf

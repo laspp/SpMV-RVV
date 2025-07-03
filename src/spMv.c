@@ -29,7 +29,7 @@ fp_t *spMv_csr(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
     //     for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
     //         v_out[i] += spM.data[j] * v_in[spM.col[j]];
     size_t ri = 0;
-    for (size_t block_i = 0; block_i < spM.num_blocks-1; block_i++)
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
         size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
@@ -709,7 +709,7 @@ fp_t *spMv(matrix spM, fp_t *v_in, fp_t *v_out)
     case ELL:
         return spMv_ell(*(spM.M.mELL), v_in, v_out);
     case vCSR: 
-        return spMv_vcsr_memgather(*(spM.M.mCSR), v_in, v_out);
+        return spMv_vcsr_vgather(*(spM.M.mCSR), v_in, v_out);
     case vELL:
         return spMv_vell(*(spM.M.mELL), v_in, v_out);
     case DIA:

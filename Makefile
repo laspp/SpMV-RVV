@@ -4,15 +4,17 @@ TEST_DIR  := ./tests
 #Source dir
 SRC_DIR = ./src
 # RISC-V 64-bit
-CCrisc = riscv64-unknown-elf-gcc 
-CXXrisc = riscv64-unknown-elf-g++
+#CCrisc = riscv64-unknown-elf-gcc 
+#CXXrisc = riscv64-unknown-elf-g++
+CCrisc = gcc
+CXXrisc = g++
 #ARCH = rv64imacv
 ARCH = rv64gcv
 
 # Configuration
 DEBUG =	0 # Enable debug prints
-FLOAT_TYPE = USE_FLOAT #USE_FLOAT or USE_DOUBLE
-rvv = 0 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
+FLOAT_TYPE = USE_DOUBLE #USE_FLOAT or USE_DOUBLE
+rvv = 1 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
 
 # Drvv=1 enables compilation of the RVV version of the code
 # DDEBUG=1 enables debug prints 

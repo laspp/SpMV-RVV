@@ -187,6 +187,7 @@ int main(int argc, char *argv[])
     mtx_COO_free(&mCOO);
     mtx_CSR_free(&mCSR);
     mtx_ELL_free(&mELL);
+    mtx_DIA_free(&mDIA);
     //mtx_ECSR_free(&mECSR);
 
     return 0;
