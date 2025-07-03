@@ -21,6 +21,7 @@ extern "C"
         vCSR,
         vELL,
         DIA,
+        vDIA,
         ALL
     } SPMV_FORMAT;
 
@@ -158,7 +159,7 @@ extern "C"
     int mtx_ECSR_create_from_mtx_CSR(struct mtx_ECSR *mECSR, struct mtx_CSR *mCSR);
     int mtx_ECSR_free(struct mtx_ECSR *mECSR);
 
-    int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO);
+    struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO);
     int mtx_DIA_free(struct mtx_DIA *mDIA);
 
     void print_matrix_coo(struct mtx_COO m);

@@ -412,7 +412,7 @@ int mtx_ECSR_free(struct mtx_ECSR *mECSR)
     return 0;
 }
 
-int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
+struct mtx_stats  mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
 {
     mDIA->num_nonzeros = mCOO->num_nonzeros;
     mDIA->num_rows = mCOO->num_rows;
@@ -485,7 +485,18 @@ int mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
         free(possible_diagonals);
         free(diagonals_to_data);
     }
-    return 0;
+
+    struct mtx_stats stats;
+    stats.format = COO;
+    stats.rows = mCOO->num_rows;
+    stats.cols = mCOO->num_cols;
+    stats.blocks = mCOO->num_blocks;
+    stats.nonzero_elements = mCOO->num_nonzeros;
+    stats.total_elements = mCOO->num_nonzeros;
+    // size = data + row indices + col indices + blocks
+    stats.memory_footprint = mCOO->num_nonzeros * sizeof(double) + mCOO->num_nonzeros * sizeof(size_t) +
+                             mCOO->num_nonzeros * sizeof(size_t) + mCOO->num_blocks * sizeof(block);
+    return stats;
 }
 
 int mtx_DIA_free(struct mtx_DIA *mDIA)

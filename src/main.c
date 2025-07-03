@@ -36,6 +36,7 @@ int main(int argc, char *argv[])
     FILE *f;
     struct mtx_COO mCOO;
     struct mtx_CSR mCSR;
+    struct mtx_DIA mDIA;
     struct mtx_ELL mELL;
     struct mtx_ECSR mECSR;
 
@@ -65,6 +66,10 @@ int main(int argc, char *argv[])
         formats[vCSR] = 1;
     else if (!strncmp(argv[2], "vELL", 4))
         formats[vELL] = 1;
+    else if (!strncmp(argv[2], "DIA", 3))
+        formats[DIA] = 1;
+    else if (!strncmp(argv[2], "vDIA", 3))
+        formats[vDIA] = 1;
     else if (!strncmp(argv[2], "ALL", 3))
     {
         for (int i = 0; i < ALL; i++)
@@ -101,7 +106,8 @@ int main(int argc, char *argv[])
     size_t n = mCOO.num_cols;
     struct mtx_stats stats_CSR = mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
     struct mtx_stats stats_ELL = mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
-    mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
+    struct mtx_stats stats_DIA = mtx_DIA_create_from_mtx_COO(&mDIA, &mCOO);
+    //mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("\n");
     struct mtx_stats stats;
     for (int f = COO; f < ALL; f++)
@@ -132,6 +138,14 @@ int main(int argc, char *argv[])
                 spM.M.mECSR = &mECSR;
                 stats = stats_CSR;
                 break;
+            // case ECSR:
+            //     printf("ECSR: ");
+            //     spM.M.mECSR = &mECSR;
+            //     break;
+            case DIA:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                break;
             case ELL:
                 if (print_result)
                 {
@@ -158,6 +172,11 @@ int main(int argc, char *argv[])
                 spM.M.mELL = &mELL;
                 stats=stats_ELL;
                 stats.format=vELL;
+                break;
+            case vDIA:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                break;
             }
             // Benchmarking
             benchmark(spM, n, stats, print_result);
@@ -168,7 +187,7 @@ int main(int argc, char *argv[])
     mtx_COO_free(&mCOO);
     mtx_CSR_free(&mCSR);
     mtx_ELL_free(&mELL);
-    mtx_ECSR_free(&mECSR);
+    //mtx_ECSR_free(&mECSR);
 
     return 0;
 }
