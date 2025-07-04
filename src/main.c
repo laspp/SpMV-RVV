@@ -43,8 +43,9 @@ int main(int argc, char *argv[])
     if (argc < 3)
     {
         fprintf(stderr,
-                "Usage: %s [martix-market-filename] [format] [print result (1 - yes)/(0 - no)] [block_size_row] "
-                "[block_size_column]\n",
+                "Usage: %s [martix-market-filename] [format] [block_size_row] "
+                "[block_size_column] [print result (1 - yes)/(0 - no)]\n"
+                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, VECTOR, ALL\n",
                 argv[0]);
         exit(1);
     }
@@ -99,6 +100,15 @@ int main(int argc, char *argv[])
         formats[ELL] = 1;
         formats[DIA] = 1;
     }
+    else if (!strncmp(argv[2], "VECTOR", 6))
+    {
+        formats[vCSRVG] = 1;
+        formats[vCSRMG] = 1;
+        formats[vELLVG] = 1;
+        formats[vELLMG] = 1;
+        formats[vDIAVG] = 1;
+        formats[vDIAMG] = 1;
+    }
     else if (!strncmp(argv[2], "ALL", 3))
     {
         for (int i = 0; i < ALL; i++)
@@ -107,23 +117,24 @@ int main(int argc, char *argv[])
     else
     {
         fprintf(stderr,
-                "Usage: %s [martix-market-filename] [format] [print (1 - yes)/(0 - no)] [block_size_row] "
-                "[block_size_column] [print (1 - yes)/(0 - no)]\n",
+                "Usage: %s [martix-market-filename] [format] [block_size_row] "
+                "[block_size_column] [print result (1 - yes)/(0 - no)]\n"
+                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, VECTOR, ALL\n",
                 argv[0]);
         exit(1);
     }
 
     int print_result = 0;
-    if (argc > 3 && atoi(argv[3]) == 1)
+    if (argc > 5 && atoi(argv[5]) == 1)
         print_result = 1;
 
     // block size
     size_t row_block_size = 0;
     size_t col_block_size = 0;
-    if (argc > 5)
+    if (argc > 4)
     {
-        row_block_size = atoi(argv[4]);
-        col_block_size = atoi(argv[5]);
+        row_block_size = atoi(argv[3]);
+        col_block_size = atoi(argv[4]);
     }
 
     // create sparse matrices
