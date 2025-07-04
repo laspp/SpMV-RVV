@@ -1,8 +1,9 @@
 #include "mtx_sparse.h"
 #include <stdint.h>
 
-const char *str_spmv_format[] = {STRFORMAT(COO),  STRFORMAT(CSR),  STRFORMAT(ECSR), STRFORMAT(ELL),
-                                 STRFORMAT(vCSR), STRFORMAT(vELL), STRFORMAT(DIA),  STRFORMAT(ALL)};
+const char *str_spmv_format[] = {STRFORMAT(COO),    STRFORMAT(CSR),    STRFORMAT(ECSR),   STRFORMAT(vCSRVG),
+                                 STRFORMAT(vCSRMG), STRFORMAT(ELL),    STRFORMAT(vELLVG), STRFORMAT(vELLMG),
+                                 STRFORMAT(DIA),    STRFORMAT(vDIAVG), STRFORMAT(vDIAMG), STRFORMAT(ALL)};
 
 struct mtx_MM
 {
@@ -106,7 +107,7 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
         char line[256];
         if (fgets(line, sizeof(line), f))
         {
-            int num_elements = sscanf(line, "%zu %zu FP_SCANF_FMT", &mMM[i].row, &mMM[i].col, &mMM[i].data);
+            int num_elements = sscanf(line, "%zu %zu " FP_SCANF_FMT, &mMM[i].row, &mMM[i].col, &mMM[i].data);
             if (num_elements == 3)
             {
                 mMM[i].row--; /* adjust from 1-based to 0-based row/column */
@@ -412,7 +413,7 @@ int mtx_ECSR_free(struct mtx_ECSR *mECSR)
     return 0;
 }
 
-struct mtx_stats  mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
+struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
 {
     mDIA->num_nonzeros = mCOO->num_nonzeros;
     mDIA->num_rows = mCOO->num_rows;
@@ -450,8 +451,7 @@ struct mtx_stats  mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_C
         mDIA->data_blocks[i].longest_diagonal = max_col + 1;
         mDIA->data_blocks[i].num_diagonals = num_diagonals;
         mDIA->data_blocks[i].offsets = (int *)calloc(num_diagonals, sizeof(int));
-        mDIA->data_blocks[i].data =
-            (fp_t *)calloc(num_diagonals * mDIA->data_blocks[i].longest_diagonal, sizeof(fp_t));
+        mDIA->data_blocks[i].data = (fp_t *)calloc(num_diagonals * mDIA->data_blocks[i].longest_diagonal, sizeof(fp_t));
 
         size_t insert_idx = 0;
         for (size_t j = 0; j < mCOO->num_rows + mCOO->num_cols - 1; j++)
@@ -578,14 +578,9 @@ void print_matrix_ell(struct mtx_ELL m)
     }
 }
 
-void print_stats(struct mtx_stats stats, int header)
+void print_stats(struct mtx_stats stats)
 {
-    // header
-    if (header)
-    {
-        printf("FORMAT\tROWS\tCOLS\tBLOCKS\tTOTAL\tNNZ\tMEM[B]\tFLOPS\tITERS\tTIME\t        CYCLES\tRESULT\n");
-    }
-    printf("%s\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%d\t%f\t%ld\t%f\n", str_spmv_format[stats.format], stats.rows, stats.cols,
-           stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint, stats.flops,
+    printf("%s\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%d\t%f\t%ld\t%f\n", str_spmv_format[stats.format], stats.rows,
+           stats.cols, stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint, stats.flops,
            stats.iterations, stats.time, stats.cycles, stats.result);
 }

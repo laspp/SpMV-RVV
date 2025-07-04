@@ -17,11 +17,14 @@ extern "C"
         COO = 0,
         CSR,
         ECSR,
+        vCSRVG,
+        vCSRMG,
         ELL,
-        vCSR,
-        vELL,
+        vELLVG,
+        vELLMG,
         DIA,
-        vDIA,
+        vDIAVG,
+        vDIAMG,
         ALL
     } SPMV_FORMAT;
 
@@ -165,7 +168,7 @@ extern "C"
     void print_matrix_coo(struct mtx_COO m);
     void print_matrix_csr(struct mtx_CSR m);
     void print_matrix_ell(struct mtx_ELL m);
-    void print_stats(struct mtx_stats, int header);
+    void print_stats(struct mtx_stats);
 
 #endif
 

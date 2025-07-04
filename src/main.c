@@ -20,15 +20,15 @@ void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
     if (print_result)
         print_pagerank(pagerank, n);
     // release memory
-    stats.result= 0.0;
-    size_t im=1;
-    for(size_t i = 0; i < n; i++)
+    stats.result = 0.0;
+    size_t im = 1;
+    for (size_t i = 0; i < n; i++)
     {
-        stats.result += (pagerank[i]-stats.result)/im;
+        stats.result += (pagerank[i] - stats.result) / im;
         im++;
     }
     free(pagerank);
-    print_stats(stats, 1);
+    print_stats(stats);
 }
 
 int main(int argc, char *argv[])
@@ -62,14 +62,43 @@ int main(int argc, char *argv[])
         formats[ECSR] = 1;
     else if (!strncmp(argv[2], "ELL", 3))
         formats[ELL] = 1;
-    else if (!strncmp(argv[2], "vCSR", 4))
-        formats[vCSR] = 1;
-    else if (!strncmp(argv[2], "vELL", 4))
-        formats[vELL] = 1;
+    else if (!strncmp(argv[2], "vCSRVG", 6))
+        formats[vCSRVG] = 1;
+    else if (!strncmp(argv[2], "vCSRMG", 6))
+        formats[vCSRMG] = 1;
+    else if (!strncmp(argv[2], "vELLVG", 6))
+        formats[vELLVG] = 1;
+    else if (!strncmp(argv[2], "vELLMG", 6))
+        formats[vELLMG] = 1;
     else if (!strncmp(argv[2], "DIA", 3))
         formats[DIA] = 1;
-    else if (!strncmp(argv[2], "vDIA", 3))
-        formats[vDIA] = 1;
+    else if (!strncmp(argv[2], "vDIAVG", 6))
+        formats[vDIAVG] = 1;
+    else if (!strncmp(argv[2], "vDIAMG", 6))
+        formats[vDIAMG] = 1;
+    else if (!strncmp(argv[2], "vCSR", 4))
+    {
+        formats[vCSRVG] = 1;
+        formats[vCSRMG] = 1;
+    }
+    
+    else if (!strncmp(argv[2], "VELL", 4))
+    {
+        formats[vELLVG] = 1;
+        formats[vELLMG] = 1;
+    }
+    else if (!strncmp(argv[2], "VDIA", 4))
+    {
+        formats[vDIAVG] = 1;
+        formats[vDIAMG] = 1;
+    }
+    else if (!strncmp(argv[2], "SCALAR", 6))
+    {
+        formats[COO] = 1;
+        formats[CSR] = 1;
+        formats[ELL] = 1;
+        formats[DIA] = 1;
+    }
     else if (!strncmp(argv[2], "ALL", 3))
     {
         for (int i = 0; i < ALL; i++)
@@ -101,15 +130,17 @@ int main(int argc, char *argv[])
     char *matrix_name;
     (matrix_name = strrchr(argv[1], '/')) ? ++matrix_name : (matrix_name = argv[1]);
     struct mtx_stats stats_COO = mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
-    printf("Matrix: %s Rows: %zu Cols: %zu Nonzeros: %zu Blocks: %zu\n", matrix_name, mCOO.num_rows, mCOO.num_cols,
-           mCOO.num_nonzeros, mCOO.num_blocks);
+    printf("Matrix: %s Fp: %s Rows: %zu Cols: %zu Nonzeros: %zu Block size: %zu x %zu Blocks: %zu\n", matrix_name, FP_TYPE, mCOO.num_rows, mCOO.num_cols,
+           mCOO.num_nonzeros, mCOO.row_block_size, mCOO.col_block_size, mCOO.num_blocks);
     size_t n = mCOO.num_cols;
     struct mtx_stats stats_CSR = mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
     struct mtx_stats stats_ELL = mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     struct mtx_stats stats_DIA = mtx_DIA_create_from_mtx_COO(&mDIA, &mCOO);
-    //mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
+    // mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
     printf("\n");
     struct mtx_stats stats;
+    //print header
+    printf("FORMAT\tROWS\tCOLS\tBLOCKS\tTOTAL\tNNZ\tMEM[B]\tFLOPS\tITERS\tTIME\t        CYCLES\tRESULT\n");
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -138,13 +169,23 @@ int main(int argc, char *argv[])
                 spM.M.mECSR = &mECSR;
                 stats = stats_CSR;
                 break;
-            // case ECSR:
-            //     printf("ECSR: ");
-            //     spM.M.mECSR = &mECSR;
-            //     break;
-            case DIA:
-                spM.M.mDIA = &mDIA;
-                stats = stats_DIA;
+            case vCSRVG:
+                spM.M.mCSR = &mCSR;
+                if (print_result)
+                {
+                    print_matrix_csr(mCSR);
+                }
+                stats = stats_CSR;
+                stats.format = vCSRVG;
+                break;
+            case vCSRMG:
+                spM.M.mCSR = &mCSR;
+                if (print_result)
+                {
+                    print_matrix_csr(mCSR);
+                }
+                stats = stats_CSR;
+                stats.format = vCSRMG;
                 break;
             case ELL:
                 if (print_result)
@@ -154,28 +195,38 @@ int main(int argc, char *argv[])
                 spM.M.mELL = &mELL;
                 stats = stats_ELL;
                 break;
-            case vCSR:
-                spM.M.mCSR = &mCSR;
-                 if (print_result)
-                {
-                    print_matrix_csr(mCSR);
-                }
-                stats = stats_CSR;
-                stats.format=vCSR;
-                break;
-            case vELL:
+            case vELLVG:
                 if (print_result)
                 {
                     print_matrix_ell(mELL);
                 }
-                //printf("vELL: \n");
                 spM.M.mELL = &mELL;
-                stats=stats_ELL;
-                stats.format=vELL;
+                stats = stats_ELL;
+                stats.format = vELLVG;
                 break;
-            case vDIA:
+            case vELLMG:
+                if (print_result)
+                {
+                    print_matrix_ell(mELL);
+                }
+                spM.M.mELL = &mELL;
+                stats = stats_ELL;
+                stats.format = vELLMG;
+                break;
+            case DIA:
                 spM.M.mDIA = &mDIA;
                 stats = stats_DIA;
+                stats.format = DIA;
+                break;
+            case vDIAVG:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                stats.format = vDIAVG;
+                break;
+            case vDIAMG:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                stats.format = vDIAMG;
                 break;
             }
             // Benchmarking
@@ -188,7 +239,7 @@ int main(int argc, char *argv[])
     mtx_CSR_free(&mCSR);
     mtx_ELL_free(&mELL);
     mtx_DIA_free(&mDIA);
-    //mtx_ECSR_free(&mECSR);
+    // mtx_ECSR_free(&mECSR);
 
     return 0;
 }

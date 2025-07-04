@@ -7,8 +7,8 @@ extern "C"
 
 #ifndef PAGERANK
 #define PAGERANK
-#include "mtx_sparse.h"
 #include "fp_type.h"
+#include "mtx_sparse.h"
 #include "spMv.h"
 #include <math.h>
 #include <stdio.h>
