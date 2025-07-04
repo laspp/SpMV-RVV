@@ -151,6 +151,8 @@ extern "C"
 
     struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size,
                                               FILE *f);
+    struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f);
+    int mtx_COO_dump(struct mtx_COO *mCOO, FILE *f);
     int mtx_COO_free(struct mtx_COO *mCOO);
 
     struct mtx_stats mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_COO *mCOO);

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 void print_pagerank(fp_t *pagerank, size_t n)
 {
@@ -12,6 +13,76 @@ void print_pagerank(fp_t *pagerank, size_t n)
         printf("%f ", pagerank[i]);
     }
     printf("]\n");
+}
+
+FILE *open_matrix_file(const char *mtx_path, int *cache)
+{
+    // Find last '/' to separate directory and filename
+    const char *last_sep = strrchr(mtx_path, '/');
+    size_t dir_len = last_sep ? (size_t)(last_sep - mtx_path + 1) : 0;
+
+    // Extract base name from mtx_path (e.g., "matrix" from "matrix.mtx")
+    const char *filename = mtx_path + dir_len;
+    char basename[256] = {0};
+    const char *dot = strrchr(filename, '.');
+    if (dot)
+    {
+        size_t base_len = (size_t)(dot - filename);
+        strncpy(basename, filename, base_len);
+        basename[base_len] = '\0';
+    }
+    else
+    {
+        strncpy(basename, filename, sizeof(basename) - 1);
+    }
+
+    // Construct full path to the binary file
+    char bin_path[1024];
+    snprintf(bin_path, sizeof(bin_path), "%.*s%s_%s.bin", (int)dir_len, mtx_path, basename, FP_TYPE);
+
+    // Check if binary file exists
+    struct stat st;
+    if (stat(bin_path, &st) == 0 && S_ISREG(st.st_mode))
+    {
+        *cache = 1; // Indicate that the binary file exists
+        return fopen(bin_path, "rb");
+    }
+    else
+    {
+        *cache = 0;
+        return fopen(mtx_path, "r");
+    }
+}
+
+FILE* open_matrix_cache_file(const char *mtx_path) {
+    // Find directory part
+    const char *last_sep = strrchr(mtx_path, '/');
+    size_t dir_len = last_sep ? (size_t)(last_sep - mtx_path + 1) : 0;
+
+    // Extract base name (e.g., "matrix" from "matrix.mtx")
+    const char *filename = mtx_path + dir_len;
+    char basename[256] = {0};
+    const char *dot = strrchr(filename, '.');
+    if (dot) {
+        size_t base_len = (size_t)(dot - filename);
+        if (base_len >= sizeof(basename)) base_len = sizeof(basename) - 1;
+        strncpy(basename, filename, base_len);
+        basename[base_len] = '\0';
+    } else {
+        strncpy(basename, filename, sizeof(basename) - 1);
+    }
+
+    // Build full binary path
+    char bin_path[1024];
+    snprintf(bin_path, sizeof(bin_path), "%.*s%s_%s.bin",
+             (int)dir_len, mtx_path, basename, FP_TYPE);
+
+    // Open file for binary writing (truncates if exists)
+    FILE *f = fopen(bin_path, "wb");
+    if (!f) {
+        perror("Failed to open binary file for writing");
+    }
+    return f;
 }
 
 void benchmark(matrix spM, size_t n, struct mtx_stats stats, int iters, int print_result)
@@ -34,6 +105,8 @@ void benchmark(matrix spM, size_t n, struct mtx_stats stats, int iters, int prin
 int main(int argc, char *argv[])
 {
     FILE *f;
+    int cache = 0;
+    //double start, stop;
     struct mtx_COO mCOO;
     struct mtx_CSR mCSR;
     struct mtx_DIA mDIA;
@@ -45,13 +118,14 @@ int main(int argc, char *argv[])
         fprintf(stderr,
                 "Usage: %s [martix-market-filename] [format] [block_size_row] "
                 "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
-                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, VECTOR, ALL\n",
+                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, "
+                "VECTOR, ALL\n",
                 argv[0]);
         exit(1);
     }
     else
     {
-        if ((f = fopen(argv[1], "r")) == NULL)
+        if ((f=open_matrix_file(argv[1], &cache)) == NULL)
             exit(1);
     }
     SPMV_FORMAT formats[ALL] = {0};
@@ -82,7 +156,7 @@ int main(int argc, char *argv[])
         formats[vCSRVG] = 1;
         formats[vCSRMG] = 1;
     }
-    
+
     else if (!strncmp(argv[2], "VELL", 4))
     {
         formats[vELLVG] = 1;
@@ -119,7 +193,8 @@ int main(int argc, char *argv[])
         fprintf(stderr,
                 "Usage: %s [martix-market-filename] [format] [block_size_row] "
                 "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
-                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, VECTOR, ALL\n",
+                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, "
+                "VECTOR, ALL\n",
                 argv[0]);
         exit(1);
     }
@@ -139,26 +214,45 @@ int main(int argc, char *argv[])
         row_block_size = atoi(argv[3]);
         col_block_size = atoi(argv[4]);
     }
-    double start = timestamp();
+    double start_preprocess = timestamp();
     // create sparse matrices
     char *matrix_name;
     (matrix_name = strrchr(argv[1], '/')) ? ++matrix_name : (matrix_name = argv[1]);
-    struct mtx_stats stats_COO = mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
-    
+    //start = timestamp();
+    struct mtx_stats stats_COO;
+    if (cache){
+        stats_COO = mtx_COO_load(&mCOO, f);
+    }else{
+        stats_COO = mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
+        FILE *cache_file = open_matrix_cache_file(argv[1]);
+        mtx_COO_dump(&mCOO, cache_file);
+    }
+    //stop = timestamp();
+    //printf("Time to COO create: %f\n", stop - start);
     size_t n = mCOO.num_cols;
+    //start = timestamp();
     struct mtx_stats stats_CSR = mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
+    //stop = timestamp();
+    //printf("Time to CSR create: %f\n", stop - start);
+    //start = timestamp();
     struct mtx_stats stats_ELL = mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
+    //stop = timestamp();
+    //printf("Time to ELL create: %f\n", stop - start);
+    //start = timestamp();
     struct mtx_stats stats_DIA = mtx_DIA_create_from_mtx_COO(&mDIA, &mCOO);
+    //stop = timestamp();
+    //printf("Time to DIA create: %f\n", stop - start);
     // mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
-    double stop = timestamp();
-    printf("Matrix: %s Fp: %s Rows: %zu Cols: %zu Nonzeros: %zu Block size: %zu x %zu Blocks: %zu Preprocess time: %f\n", matrix_name, FP_TYPE, mCOO.num_rows, mCOO.num_cols,
-           mCOO.num_nonzeros, mCOO.row_block_size, mCOO.col_block_size, mCOO.num_blocks, stop - start);
+    double stop_preprocess = timestamp();
+    printf(
+        "Matrix: %s Fp: %s Rows: %zu Cols: %zu Nonzeros: %zu Block size: %zu x %zu Blocks: %zu Preprocess time: %f\n",
+        matrix_name, FP_TYPE, mCOO.num_rows, mCOO.num_cols, mCOO.num_nonzeros, mCOO.row_block_size, mCOO.col_block_size,
+        mCOO.num_blocks, stop_preprocess - start_preprocess);
     printf("\n");
     struct mtx_stats stats;
-    //print header
-    printf("%-8s %10s %10s %10s %10s %10s %10s %10s %10s %10s %15s %10s\n",
-       "FORMAT", "ROWS", "COLS", "BLOCKS", "TOTAL", "NNZ", "MEM[B]",
-       "FLOPS", "ITERS", "TIME", "CYCLES", "RESULT");
+    // print header
+    printf("%-8s %10s %10s %10s %10s %10s %10s %10s %10s %10s %15s %10s\n", "FORMAT", "ROWS", "COLS", "BLOCKS", "TOTAL",
+           "NNZ", "MEM[B]", "FLOPS", "ITERS", "TIME", "CYCLES", "RESULT");
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
