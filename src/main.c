@@ -139,18 +139,20 @@ int main(int argc, char *argv[])
         row_block_size = atoi(argv[3]);
         col_block_size = atoi(argv[4]);
     }
-
+    double start = timestamp();
     // create sparse matrices
     char *matrix_name;
     (matrix_name = strrchr(argv[1], '/')) ? ++matrix_name : (matrix_name = argv[1]);
     struct mtx_stats stats_COO = mtx_COO_create_from_file(&mCOO, row_block_size, col_block_size, f);
-    printf("Matrix: %s Fp: %s Rows: %zu Cols: %zu Nonzeros: %zu Block size: %zu x %zu Blocks: %zu\n", matrix_name, FP_TYPE, mCOO.num_rows, mCOO.num_cols,
-           mCOO.num_nonzeros, mCOO.row_block_size, mCOO.col_block_size, mCOO.num_blocks);
+    
     size_t n = mCOO.num_cols;
     struct mtx_stats stats_CSR = mtx_CSR_create_from_mtx_COO(&mCSR, &mCOO);
     struct mtx_stats stats_ELL = mtx_ELL_create_from_mtx_CSR(&mELL, &mCSR);
     struct mtx_stats stats_DIA = mtx_DIA_create_from_mtx_COO(&mDIA, &mCOO);
     // mtx_ECSR_create_from_mtx_CSR(&mECSR, &mCSR);
+    double stop = timestamp();
+    printf("Matrix: %s Fp: %s Rows: %zu Cols: %zu Nonzeros: %zu Block size: %zu x %zu Blocks: %zu Preprocess time: %f\n", matrix_name, FP_TYPE, mCOO.num_rows, mCOO.num_cols,
+           mCOO.num_nonzeros, mCOO.row_block_size, mCOO.col_block_size, mCOO.num_blocks, stop - start);
     printf("\n");
     struct mtx_stats stats;
     //print header

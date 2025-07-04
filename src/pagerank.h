@@ -17,6 +17,7 @@ extern "C"
 #include <sys/time.h>
 
     fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats);
+    double timestamp();
 
 #endif
 
