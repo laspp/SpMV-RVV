@@ -21,3 +21,4 @@ help/
 *.vscode
 af_shell10.mtx
 matrix_128*
+data/data_benchmark/*

@@ -580,7 +580,7 @@ void print_matrix_ell(struct mtx_ELL m)
 
 void print_stats(struct mtx_stats stats)
 {
-    printf("%s\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%d\t%f\t%ld\t%f\n", str_spmv_format[stats.format], stats.rows,
+    printf("%-8s %10zu %10zu %10zu %10zu %10zu %10zu %10zu %10d %10.4f %15ld %10.4f\n", str_spmv_format[stats.format], stats.rows,
            stats.cols, stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint, stats.flops,
            stats.iterations, stats.time, stats.cycles, stats.result);
 }

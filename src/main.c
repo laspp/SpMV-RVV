@@ -14,9 +14,9 @@ void print_pagerank(fp_t *pagerank, size_t n)
     printf("]\n");
 }
 
-void benchmark(matrix spM, size_t n, struct mtx_stats stats, int print_result)
+void benchmark(matrix spM, size_t n, struct mtx_stats stats, int iters, int print_result)
 {
-    fp_t *pagerank = compute_pagerank(spM, n, 10, &stats);
+    fp_t *pagerank = compute_pagerank(spM, n, iters, &stats);
     if (print_result)
         print_pagerank(pagerank, n);
     // release memory
@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
     {
         fprintf(stderr,
                 "Usage: %s [martix-market-filename] [format] [block_size_row] "
-                "[block_size_column] [print result (1 - yes)/(0 - no)]\n"
+                "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
                 "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, VECTOR, ALL\n",
                 argv[0]);
         exit(1);
@@ -118,14 +118,17 @@ int main(int argc, char *argv[])
     {
         fprintf(stderr,
                 "Usage: %s [martix-market-filename] [format] [block_size_row] "
-                "[block_size_column] [print result (1 - yes)/(0 - no)]\n"
+                "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
                 "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, VECTOR, ALL\n",
                 argv[0]);
         exit(1);
     }
-
+    // max iterations
+    int iters = 1;
+    if (argc > 5)
+        iters = atoi(argv[5]);
     int print_result = 0;
-    if (argc > 5 && atoi(argv[5]) == 1)
+    if (argc > 6 && atoi(argv[6]) == 1)
         print_result = 1;
 
     // block size
@@ -151,7 +154,9 @@ int main(int argc, char *argv[])
     printf("\n");
     struct mtx_stats stats;
     //print header
-    printf("FORMAT\tROWS\tCOLS\tBLOCKS\tTOTAL\tNNZ\tMEM[B]\tFLOPS\tITERS\tTIME\t        CYCLES\tRESULT\n");
+    printf("%-8s %10s %10s %10s %10s %10s %10s %10s %10s %10s %15s %10s\n",
+       "FORMAT", "ROWS", "COLS", "BLOCKS", "TOTAL", "NNZ", "MEM[B]",
+       "FLOPS", "ITERS", "TIME", "CYCLES", "RESULT");
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
@@ -241,7 +246,7 @@ int main(int argc, char *argv[])
                 break;
             }
             // Benchmarking
-            benchmark(spM, n, stats, print_result);
+            benchmark(spM, n, stats, iters, print_result);
         }
     }
     printf("\n");
