@@ -118,12 +118,13 @@ int main(int argc, char *argv[])
 
     if (argc < 3)
     {
-        fprintf(stderr,
-                "Usage: %s [martix-market-filename] [format] [block_size_row] "
-                "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
-                "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, "
-                "VECTOR, ALL\n",
-                argv[0]);
+       fprintf(stderr,
+            "Usage: %s [martix-market-filename] [format] [block_size_row] "
+            "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
+            "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, VCSR, vELLVG, vELLMG, VELL, DIA, vDIAVG, vDIAMG, SCALAR, "
+            "VECTOR, ALL\n",
+            argv[0]);
+
         exit(1);
     }
     else
@@ -151,7 +152,7 @@ int main(int argc, char *argv[])
             formats[vDIAVG] = 1;
         else if (!strncmp(argv[2], "vDIAMG", 6))
             formats[vDIAMG] = 1;
-        else if (!strncmp(argv[2], "vCSR", 4))
+        else if (!strncmp(argv[2], "VCSR", 4))
         {
             formats[vCSRVG] = 1;
             formats[vCSRMG] = 1;
@@ -193,7 +194,7 @@ int main(int argc, char *argv[])
             fprintf(stderr,
                     "Usage: %s [martix-market-filename] [format] [block_size_row] "
                     "[block_size_column] [iters] [print result (1 - yes)/(0 - no)]\n"
-                    "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, vELLVG, vELLMG, DIA, vDIAVG, vDIAMG, SCALAR, "
+                    "Available formats: COO, CSR, ECSR, ELL, vCSRVG, vCSRMG, VCSR, vELLVG, vELLMG, VELL, DIA, vDIAVG, vDIAMG, SCALAR, "
                     "VECTOR, ALL\n",
                     argv[0]);
             exit(1);

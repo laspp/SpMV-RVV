@@ -103,6 +103,6 @@ fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, 
 #endif
     // printf("Iterations: %d Average time: %f\n", iterations, average_time / iterations);
     //  Free memory
-    free(pagerank);
-    return new_pagerank;
+    free(new_pagerank);
+    return pagerank;
 }
