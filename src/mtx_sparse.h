@@ -10,6 +10,7 @@ extern "C"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include "fp_type.h"
 
     typedef enum E_SPMV_FORMAT
@@ -57,8 +58,8 @@ extern "C"
 
     struct mtx_COO // COOrdinates
     {
-        size_t *row;
-        size_t *col;
+        index_t *row;
+        index_t *col;
         fp_t *data;
         block *blocks;
         size_t num_blocks;
@@ -72,7 +73,7 @@ extern "C"
     struct mtx_CSR // Compressed Sparse Row
     {
         size_t *rowptr;
-        size_t *col;
+        index_t *col;
         fp_t *data;
         block *blocks;
         size_t num_blocks;
@@ -85,7 +86,7 @@ extern "C"
 
     struct mtx_ELL // ELLiptic (developed by authors of ellipctic package)
     {
-        size_t *col;
+        index_t *col;
         fp_t *data;
         block *blocks;
         size_t num_blocks;
@@ -100,7 +101,7 @@ extern "C"
     struct mtx_ECSR // Extended Sparse Row Vector
     {
         size_t *rowptr;
-        size_t *col;
+        index_t *col;
         fp_t *data;
         block *blocks;
         size_t num_blocks;

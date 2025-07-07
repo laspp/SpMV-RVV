@@ -2,6 +2,9 @@
 #include <math.h>
 #include <stdint.h>
 
+#define MAX(x, y) (((x) > (y)) ? (x) : (y))
+#define MIN(x, y) (((x) < (y)) ? (x) : (y))
+
 fp_t *spMv_coo(struct mtx_COO spM, fp_t *v_in, fp_t *v_out)
 {
     // for (size_t i = 0; i < spM.num_nonzeros; i++)
@@ -120,7 +123,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 {
 
 #ifdef rvv
-    int avlen, traverse, req_vlen, max_vlen, lmul;
+    int avlen = 0, traverse, req_vlen, max_vlen, lmul;
     size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
     int begin_vec, end_vec;
@@ -129,10 +132,10 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     // get maximum number of elements in the vector
     req_vlen = -1;
     asm volatile("vsetvli %0, %1, e64, m1, tu, mu" : "=r"(max_vlen) : "r"(req_vlen));
-    printf("max_vlen = %d \n", max_vlen);
+    
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
-
+    
     lmul = req_vlen / max_vlen;
     if (lmul <= 1)
     {
@@ -149,13 +152,13 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     else
     {
         printf("Unsupported LMUL value: %d\n", lmul);
-    }
-
+        return v_out;
+    }  
     // initialize the v31 as index array
+    
     asm volatile("vid.v v28");
     asm volatile("vfsub.vv v20, v20, v20"); // set the v31 to zero, it will be used as index array
-    printf("avlen = %d \n", avlen);
-
+    
     // comment: it breaks on last block, this is something with gather operation
     for (size_t block_i = 0; block_i < spM.num_blocks - 1; block_i++)
     {
@@ -264,7 +267,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         traverse++;
         if (occupy_vec > avlen)
         {
-            printf("occupy_vec is greater than avlen: %zu \n", occupy_vec);
+            //printf("occupy_vec is greater than avlen: %zu \n", occupy_vec);
             // reset the occupy_vec
             occupy_vec = 0;
             v_out[block_row + row_offset] = 0.0; // reset the output vector
@@ -293,7 +296,6 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     // calculate for
 
 #endif
-
     return v_out;
 }
 
@@ -301,7 +303,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 {
 
 #ifdef rvv
-    int avlen, traverse, req_vlen, max_vlen, lmul;
+    int avlen = 0, traverse, req_vlen, max_vlen, lmul;
     size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
     int begin_vec, end_vec;
@@ -310,7 +312,6 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     // get maximum number of elements in the vector
     req_vlen = -1;
     asm volatile("vsetvli %0, %1, e64, m1, tu, mu" : "=r"(max_vlen) : "r"(req_vlen));
-    printf("max_vlen = %d \n", max_vlen);
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
@@ -330,12 +331,12 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     else
     {
         printf("Unsupported LMUL value: %d\n", lmul);
+        return v_out;
     }
 
     // initialize the v31 as index array
     asm volatile("vid.v v28");
     asm volatile("vfsub.vv v24, v24, v24"); // set the v31 to zero, it will be used as index array
-    printf("avlen = %d \n", avlen);
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
@@ -427,6 +428,7 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     else
     {
         printf("Unsupported LMUL value: %d\n", lmul);
+        return v_out;
     }
 
     size_t data_block_offset = 0;
@@ -538,8 +540,6 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     return v_out;
 }
 
-#define MAX(x, y) (((x) > (y)) ? (x) : (y))
-#define MIN(x, y) (((x) < (y)) ? (x) : (y))
 
 fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {

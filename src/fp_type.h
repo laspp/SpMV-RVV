@@ -24,6 +24,8 @@ typedef double fp_t;
 #define fp_sin sin
 #define fp_cos cos
 #define fp_tan tan
+#define index_t uint64_t
+#define INDEX_FMT "%zu"
 #else
 typedef float fp_t;
 #define FP_TYPE "float"
@@ -38,6 +40,8 @@ typedef float fp_t;
 #define fp_sin sinf
 #define fp_cos cosf
 #define fp_tan tanf
+#define index_t uint32_t
+#define INDEX_FMT "%u"
 #endif
 
 #endif // FP_TYPE_H
