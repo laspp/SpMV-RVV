@@ -6,20 +6,25 @@ SRC_DIR = ./src
 # RISC-V 64-bit
 #CCrisc = riscv64-unknown-elf-gcc 
 #CXXrisc = riscv64-unknown-elf-g++
-CCrisc = gcc
-CXXrisc = g++
+#CCrisc = gcc
+#CXXrisc = g++
+CCrisc = clang
+CXXrisc = riscv64-linux-gnu-g++
 #ARCH = rv64imacv
 ARCH = rv64gcv
 
 # Configuration
-DEBUG =	0 # Enable debug prints
+DEBUG =	1 # Enable debug prints
 FLOAT_TYPE = USE_FLOAT #USE_FLOAT or USE_DOUBLE
+RVV0_7 = USE_RVV0_7 # Enable RISC-V Vector Extension 0.7 support, set to 1 to enable
 rvv = 1 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
 
 # Drvv=1 enables compilation of the RVV version of the code
 # DDEBUG=1 #enables debug prints 
-CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
-CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
+#CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
+#CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
+CFLAGSrisc = -Wall -Wextra -std=gnu99 -DDEBUG=1 -march=rv64g -mepi -O2 -g $(NO_AUTOVEC) -mcpu=avispado $(SDV_TRACE_INCL)  -fno-vectorize  -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -D$(RVV0_7) -Drvv=$(rvv)
+CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -D$(RVV0_7) -march=$(ARCH) -Isrc
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
 LDFLAGS =
 LDLIBS    := -lgtest -lgtest_main -pthread

@@ -155,8 +155,8 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     // initialize the v31 as index array
     asm volatile("vid.v v28");
     float zero = 0.0f;
-    asm volatile("vfmv.v.f v20, %0" :: "f"(zero));
-
+    //asm volatile("vfmv.v.f v20, %0" :: "f"(zero));
+    asm volatile("vxor.vv v20, v20, v20"); // set v20 to zero
     // comment: it breaks on last block, this is something with gather operation
     for (size_t block_i = 0; block_i < spM.num_blocks - 1; block_i++)
     {
@@ -335,7 +335,8 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
     // initialize the v31 as index array
     float zero = 0.0f;
-    asm volatile("vfmv.v.f v24, %0" :: "f"(zero));
+    //asm volatile("vfmv.v.f v24, %0" :: "f"(zero));
+    asm volatile("vxor.vv v24, v24, v24"); // set v24 to zero
     asm volatile("vid.v v28");
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
