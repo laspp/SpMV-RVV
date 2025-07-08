@@ -26,11 +26,19 @@ typedef double fp_t;
 #define fp_tan tan
 #define index_t uint64_t
 #define INDEX_FMT "%zu"
+#define shift 3 
+#define vtype "e64"
+#ifdef RVV0_7
+#define vload "vle.v"
+#define vstore "vse.v"
+#define vlind "vlxe.v"
+#else
 #define vtype "e64"
 #define vload "vle64.v"
 #define vstore "vse64.v"
 #define vlind "vluxei64.v"
 #define shift 3 
+#endif
 #else
 typedef float fp_t;
 #define FP_TYPE "float"
@@ -47,10 +55,16 @@ typedef float fp_t;
 #define fp_tan tanf
 #define index_t uint32_t
 #define INDEX_FMT "%u"
-#define vtype "e32"
+#ifdef RVV0_7
+#define vload "vle.v"
+#define vstore "vse.v"
+#define vlind "vlxe.v"
+#else
 #define vload "vle32.v"
 #define vstore "vse32.v"
 #define vlind "vluxei32.v"
+#endif
+#define vtype "e32"
 #define shift 2 
 #endif
 
