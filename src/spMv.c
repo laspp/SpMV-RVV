@@ -334,8 +334,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     }
 
     // initialize the v31 as index array
-    float zero = 0.0f;
-    asm volatile("vfmv.v.f v24, %0" :: "f"(zero));
+    asm volatile("vxor.vv v24, v24, v24");
     asm volatile("vid.v v28");
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
