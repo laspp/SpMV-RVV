@@ -19,7 +19,7 @@ FLOAT_TYPE = USE_FLOAT #USE_FLOAT or USE_DOUBLE
 RVV0_7 = USE_RVV0_1 # Enable RISC-V Vector Extension 0.7 support, set to 1 to enable
 rvv = 1 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
 
-# Drvv=1 enables compilation of the RVV version of the code
+#Drvv=1 enables compilation of the RVV version of the code
 # DDEBUG=1 #enables debug prints 
 CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
 CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc

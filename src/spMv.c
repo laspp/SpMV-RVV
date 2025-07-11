@@ -164,9 +164,6 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
         row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
 
-        // load the vector
-        // asm volatile("vle.v v1, (%0)" : : "r"(&v_in[0] + col_offset));
-
         temp = 0.0;
         traverse = 0;
         block_row = 0;
@@ -209,23 +206,12 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         // calculate the last elements using the remaining non-zero elements
         data_block_offset += spM.blocks[block_i].num_nonzeros;
     }
-
+    
     // unroll last block
     // ROW and COL offset
     col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * spM.col_block_size;
     row_offset = spM.blocks[spM.num_blocks - 1].block_index_row * spM.row_block_size;
     // load the vector
-    // asm volatile("vle.v v1, (%0)" : : "r"(&v_in[0] + col_offset));
-    temp = 0.0;
-    traverse = 0;
-    block_row = 0;
-
-    // unroll last block
-    // ROW and COL offset
-    col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * spM.col_block_size;
-    row_offset = spM.blocks[spM.num_blocks - 1].block_index_row * spM.row_block_size;
-    // load the vector
-    // asm volatile("vle.v v1, (%0)" : : "r"(&v_in[0] + col_offset));
     temp = 0.0;
     traverse = 0;
     block_row = 0;
@@ -262,15 +248,16 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
             }
         }
         traverse++;
-        if (occupy_vec > avlen)
-        {
-            // reset the occupy_vec
-            occupy_vec = 0;
-            v_out[block_row + row_offset] = 0.0; // reset the output vector
-        }
+        temp = occupy_vec;
         occupy_vec = 0;
     }
 
+    if (temp > avlen)
+    {
+        // reset the occupy_vec
+        occupy_vec = 0;
+        v_out[block_row + row_offset] = 0.0; // reset the output vector
+    }
     occupy_vec = 0;
     // calculate the last elements using the remaining non-zero elements
     while (spM.rowptr[ri] < spM.blocks[spM.num_blocks - 1].num_nonzeros)
@@ -285,14 +272,9 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         block_row++;
     }
     ri++;
-    // print the col values
-
-    // data_block_offset += spM.blocks[spM.num_blocks-1].num_nonzeros;
-
-    // calculate for
-
+    
 #endif
-
+    
     return v_out;
 }
 
