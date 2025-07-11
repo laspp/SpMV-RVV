@@ -4,10 +4,10 @@ TEST_DIR  := ./tests
 #Source dir
 SRC_DIR = ./src
 # RISC-V 64-bit
-#CCrisc = riscv64-unknown-elf-gcc 
-#CXXrisc = riscv64-unknown-elf-g++
-CCrisc = gcc
-CXXrisc = g++
+CCrisc = riscv64-unknown-elf-gcc 
+CXXrisc = riscv64-unknown-elf-g++
+#CCrisc = gcc
+#CXXrisc = g++
 #CCrisc = clang
 #CXXrisc = riscv64-linux-gnu-g++
 #ARCH = rv64imacv
