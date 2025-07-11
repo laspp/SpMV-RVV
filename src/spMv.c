@@ -215,7 +215,6 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     temp = 0.0;
     traverse = 0;
     block_row = 0;
-    size_t occupy_vec_old;
 
     for (i = 0; i < (spM.blocks[spM.num_blocks - 1].num_nonzeros / avlen) * avlen; i = i + avlen)
     {
@@ -273,11 +272,6 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         block_row++;
     }
     ri++;
-    // print the col values
-    
-    // data_block_offset += spM.blocks[spM.num_blocks-1].num_nonzeros;
-
-    // calculate for
     
 #endif
     
