@@ -187,6 +187,7 @@ int main(int argc, char *argv[])
         else if (!strncmp(argv[2], "ALL", 3))
         {
             for (int i = 0; i < ALL; i++)
+                if(i!=ECSR)
                 formats[i] = 1;
         }
         else
