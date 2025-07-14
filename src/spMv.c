@@ -413,7 +413,7 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     }
 
     size_t data_block_offset = 0;
-    for (size_t block_i = 0; block_i < spM.num_blocks-1; block_i++)
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
         int col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
