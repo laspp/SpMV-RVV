@@ -32,10 +32,12 @@ typedef double fp_t;
 #define vload "vle.v"
 #define vstore "vse.v"
 #define vlind "vlxe.v"
+#define tail_mask " "
 #else
 #define vload "vle64.v"
 #define vstore "vse64.v"
 #define vlind "vluxei64.v"
+#define tail_mask ", ta, ma"
 #endif
 #else
 typedef float fp_t;
@@ -59,10 +61,13 @@ typedef float fp_t;
 #define vload "vle.v"
 #define vstore "vse.v"
 #define vlind "vlxe.v"
+#define tail_mask " "
 #else
 #define vload "vle32.v"
 #define vstore "vse32.v"
 #define vlind "vluxei32.v"
+#define tail_mask ", ta, ma"
+
 #endif
 
 #endif

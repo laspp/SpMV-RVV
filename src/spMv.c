@@ -129,22 +129,22 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
     // get maximum number of elements in the vector
     req_vlen = -1;
-    asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(max_vlen) : "r"(req_vlen));
+    asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
     lmul = req_vlen / max_vlen;
     if (lmul <= 1)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype" , m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 2)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m2" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype" , m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 4)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m4" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype" , m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else
     {
@@ -207,6 +207,8 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         data_block_offset += spM.blocks[block_i].num_nonzeros;
     }
     
+
+    
     // unroll last block
     // ROW and COL offset
     col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * spM.col_block_size;
@@ -227,7 +229,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         asm volatile("vfmul.vv v12, v12, v4");
 
         // predicated reduction
-        while (occupy_vec < avlen && (traverse * avlen + occupy_vec) < spM.blocks[spM.num_blocks - 1].num_nonzeros)
+        while (occupy_vec < avlen && (traverse * avlen + occupy_vec) < spM.blocks[spM.num_blocks - 1].num_nonzeros / avlen)
         {
             begin_vec = spM.rowptr[ri + 1] - avlen * traverse;
             end_vec = (((int)spM.rowptr[ri] - avlen * traverse) >= 0) ? (spM.rowptr[ri] - avlen * traverse) : 0;
@@ -254,22 +256,24 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
     if (temp > avlen)
     {
-        // reset the occupy_vec
-        occupy_vec = 0;
-        v_out[block_row + row_offset] = 0.0; // reset the output vector
+        v_out[block_row + row_offset ] = 0.0; // reset th output vector
+
     }
     occupy_vec = 0;
     // calculate the last elements using the remaining non-zero elements
     while (spM.rowptr[ri] < spM.blocks[spM.num_blocks - 1].num_nonzeros)
-    {
+    {   
+
         size_t r = block_row + row_offset;
         for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri + 1]; i++)
-        {
+        {   
             size_t element_index = spM.blocks[spM.num_blocks - 1].block_offset + i;
             v_out[r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
         }
         ri++;
         block_row++;
+        size_t element_index = spM.blocks[spM.num_blocks - 1].block_offset + spM.rowptr[2569];
+
     }
     ri++;
     
@@ -291,22 +295,22 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     fp_t temp=0.0;
     // get maximum number of elements in the vector
     req_vlen = -1;
-    asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(max_vlen) : "r"(req_vlen));
+    asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
     lmul = req_vlen / max_vlen;
     if (lmul <= 1)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask"" : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 2)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m2" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 4)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m4" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else
     {
@@ -370,7 +374,6 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
         data_block_offset += spM.blocks[block_i].num_nonzeros;
     }
-
 #endif
 
     return v_out;
@@ -387,21 +390,21 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     // get maximum number of elements in the vector
     req_vlen = -1;
     // Example with macro:
-    asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(max_vlen) : "r"(req_vlen));
+    asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
     lmul = req_vlen / max_vlen; 
     if (lmul <= 1)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 2)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m2" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 4)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m4" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else
     {
@@ -410,7 +413,7 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     }
 
     size_t data_block_offset = 0;
-    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    for (size_t block_i = 0; block_i < spM.num_blocks-1; block_i++)
     {
 
         int col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
@@ -460,7 +463,7 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     req_vlen = -1;
 
     // Example with macro:
-    asm volatile("vsetvli %0, %1, " vtype ", m1" : "=r"(max_vlen) : "r"(req_vlen));
+    asm volatile("vsetvli %0, %1, " vtype ", m1 "tail_mask" "  : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
@@ -468,15 +471,15 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
                                 // maximum of elements in the vector
     if (lmul <= 1)
     {
-        asm volatile("vsetvli %0, %1, " vtype ", m1" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, " vtype ", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 2)
     {
-        asm volatile("vsetvli %0, %1, " vtype ", m2" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, " vtype ", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 4)
     {
-        asm volatile("vsetvli %0, %1, " vtype ", m4" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, " vtype ", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else
     {
@@ -560,7 +563,7 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 
     // get maximum number of elements in the vector
     req_vlen = -1;
-    asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(max_vlen) : "r"(req_vlen));
+    asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
@@ -568,15 +571,15 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
                                 // maximum of elements in the vector
     if (lmul <= 1)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 2)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m2" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 4)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m4" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else
     {
@@ -645,7 +648,7 @@ fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 
     // get maximum number of elements in the vector
     req_vlen = -1;
-    asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(max_vlen) : "r"(req_vlen));
+    asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
@@ -653,15 +656,15 @@ fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
                                 // maximum of elements in the vector
     if (lmul <= 1)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m1" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 2)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m2" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else if (lmul == 4)
     {
-        asm volatile("vsetvli %0, %1, "vtype", m4" : "=r"(avlen) : "r"(req_vlen));
+        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
     }
     else
     {

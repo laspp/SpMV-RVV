@@ -518,7 +518,7 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
             }
         }
 
-        mDIA->data_blocks[i].longest_diagonal = max_col + 1;
+        mDIA->data_blocks[i].longest_diagonal = mCOO->row_block_size;
         mDIA->data_blocks[i].num_diagonals = num_diagonals;
         mDIA->data_blocks[i].offsets = (int *)calloc(num_diagonals, sizeof(int));
         mDIA->data_blocks[i].data = (fp_t *)calloc(num_diagonals * mDIA->data_blocks[i].longest_diagonal, sizeof(fp_t));
