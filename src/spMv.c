@@ -120,7 +120,7 @@ fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
 
-#ifdef rvv
+#if rvv==1
     int avlen, traverse, req_vlen, max_vlen, lmul;
     size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
@@ -283,7 +283,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
 
-#ifdef rvv
+#if rvv==1
     int avlen=0, traverse, req_vlen, max_vlen, lmul;
     size_t ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset = 0, row_offset = 0;
@@ -379,7 +379,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
 
-#ifdef rvv
+#if rvv==1
     // set the vector length; It is equal to the row block size of the matrix
     int req_vlen, avlen, lmul, max_vlen;
     size_t r = 0;
@@ -452,7 +452,7 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
 // v1_lmul version: relies on gather instruction and loads/saves the output when we enter a new row block. Employs also
 fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
-#ifdef rvv
+#if rvv==1
     int req_vlen, avlen, lmul, max_vlen;
     size_t r = 0;
 
@@ -555,7 +555,7 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 
 fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
-#ifdef rvv
+#if rvv==1
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
 
     // get maximum number of elements in the vector
@@ -640,7 +640,7 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 
 fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
-#ifdef rvv
+#if rvv==1
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
 
     // get maximum number of elements in the vector
