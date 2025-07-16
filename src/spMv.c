@@ -555,7 +555,6 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
     return v_out;
 }
 
-
 fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
 #if rvv==1
@@ -587,6 +586,9 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
         return v_out; // return the output vector without any changes
     }
     asm volatile("vxor.vv v4, v4, v4"); // set v4 to zero
+    asm volatile("vid.v v28");
+
+
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
@@ -607,16 +609,18 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
             asm volatile(" "vload" v8, (%0)" : : "r"(&v_in[col_offset]));
         }
         // lower part of the diagonal
+        asm volatile("vxor.vv v4, v4, v4");
+
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {
-            asm volatile(" "vload" v0, (%0) " : : "r"(&data_block->data[i * data_block->longest_diagonal]));
+            asm volatile(" "vload" v16, (%0) " : : "r"(&data_block->data[i * data_block->longest_diagonal]));
             if (data_block->offsets[i] < 0)
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
-                asm volatile("vfmul.vv v0, v0, v8");
+                asm volatile("vfmul.vv v16, v16, v8");
                 slideup_offset = -data_block->offsets[i]; // make the offset negative for vslideup
-                asm volatile("vslideup.vx v4, v0, %0" : : "r"(slideup_offset));
+                asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
                 asm volatile("vfadd.vv v12, v12, v4");
             }
             else
@@ -624,11 +628,11 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
                 // slidedown the data according to the diagonal offset
+                asm volatile("vmslt.vx v0, v28, %0" : : "r"(data_block->longest_diagonal-data_block->offsets[i]));
                 asm volatile("vslidedown.vx v4, v8, %0" : : "r"(data_block->offsets[i]));
-                asm volatile("vfmacc.vv v12, v0, v4");
+                asm volatile("vfmacc.vv v12, v16, v4, v0.t");
             }
         }
-        asm volatile("vfsub.vv v4, v4, v4");
 
         // store the result vector
         if ((block_i == spM.num_blocks - 1) ||
@@ -640,6 +644,7 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 #endif
     return v_out;
 }
+
 
 fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
@@ -695,27 +700,28 @@ fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
         // lower part of the diagonal
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {
-            asm volatile(" "vload" v0, (%0) " : : "r"(&data_block->data[i * data_block->longest_diagonal]));
+            asm volatile(" "vload" v16, (%0) " : : "r"(&data_block->data[i * data_block->longest_diagonal]));
             if (data_block->offsets[i] < 0)
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
-                asm volatile("vfmul.vv v0, v0, v8");
+                asm volatile("vfmul.vv v16, v16, v8");
                 slideup_offset = -data_block->offsets[i]; // make the offset negative for vslideup
-                asm volatile("vslideup.vx v4, v0, %0" : : "r"(slideup_offset));
+                asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
                 asm volatile("vfadd.vv v12, v12, v4");
             }
             else
             {
                 // load the diagonal data
+                asm volatile("vmslt.vx v0, v28, %0" : : "r"(data_block->longest_diagonal-data_block->offsets[i]));
                 asm volatile("vslidedown.vx v4, v28, %0" : : "r"(data_block->offsets[i]));
                 asm volatile("vsll.vx v4, v4, %0 " : : "r"(shift)); // multiply the col index with 8
-                asm volatile(" "vlind" v8, (%0), v4" : : "r"(&v_in[col_offset]));
-                asm volatile("vfmacc.vv v12, v0, v8");
+                asm volatile(" "vlind" v8, (%0), v4, v0.t" : : "r"(&v_in[col_offset]));
+                asm volatile("vfmacc.vv v12, v16, v8");
             }
         }
 
-        asm volatile("vfsub.vv v4, v4, v4");
+        asm volatile("vxor.vv v4, v4, v4");
 
         // store the result vector
         if ((block_i == spM.num_blocks - 1) ||
