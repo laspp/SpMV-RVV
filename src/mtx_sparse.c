@@ -80,8 +80,8 @@ int mtx_COO_dump(struct mtx_COO *mCOO, FILE *f)
     fwrite(mCOO->blocks, sizeof(block), mCOO->num_blocks, f);
 
     // Write row, col, data arrays
-    fwrite(mCOO->row, sizeof(size_t), mCOO->num_nonzeros, f);
-    fwrite(mCOO->col, sizeof(size_t), mCOO->num_nonzeros, f);
+    fwrite(mCOO->row, sizeof(index_t), mCOO->num_nonzeros, f);
+    fwrite(mCOO->col, sizeof(index_t), mCOO->num_nonzeros, f);
     fwrite(mCOO->data, sizeof(fp_t), mCOO->num_nonzeros, f);
     fclose(f);
     return 0;
@@ -104,8 +104,8 @@ struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
 
     // Allocate memory
     mCOO->blocks = (block *)malloc(mCOO->num_blocks * sizeof(block));
-    mCOO->row = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
-    mCOO->col = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
+    mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
+    mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
     mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
     if (!mCOO->blocks || !mCOO->row || !mCOO->col || !mCOO->data) return stats;
 
@@ -113,8 +113,8 @@ struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
     if (fread(mCOO->blocks, sizeof(block), mCOO->num_blocks, f) != mCOO->num_blocks) return stats;
 
     // Read row, col, data arrays
-    if (fread(mCOO->row, sizeof(size_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
-    if (fread(mCOO->col, sizeof(size_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
+    if (fread(mCOO->row, sizeof(index_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
+    if (fread(mCOO->col, sizeof(index_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
     if (fread(mCOO->data, sizeof(fp_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
 
     fclose(f);
@@ -125,8 +125,8 @@ struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
     stats.nonzero_elements = mCOO->num_nonzeros;
     stats.total_elements = mCOO->num_nonzeros;
     // size = diagonal data + offsets + blocks (actual memory layout for DIA format)
-    stats.memory_footprint = mCOO->num_nonzeros * sizeof(fp_t) + mCOO->num_nonzeros * sizeof(size_t) +
-                             mCOO->num_nonzeros * sizeof(size_t) + mCOO->num_blocks * sizeof(block);
+    stats.memory_footprint = mCOO->num_nonzeros * sizeof(fp_t) + mCOO->num_nonzeros * sizeof(index_t) +
+                             mCOO->num_nonzeros * sizeof(index_t) + mCOO->num_blocks * sizeof(block);
     return stats;
 }
 
@@ -164,8 +164,8 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
     // allocate matrix
     struct mtx_MM *mMM = (struct mtx_MM *)malloc(mCOO->num_nonzeros * sizeof(struct mtx_MM));
     mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
-    mCOO->col = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
-    mCOO->row = (size_t *)malloc(mCOO->num_nonzeros * sizeof(size_t));
+    mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
+    mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
     mCOO->blocks = (block *)calloc(mCOO->num_blocks, sizeof(block));
     // read data
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
@@ -234,8 +234,8 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
     stats.nonzero_elements = mCOO->num_nonzeros;
     stats.total_elements = mCOO->num_nonzeros;
     // size = data + row indices + col indices + blocks
-    stats.memory_footprint = mCOO->num_nonzeros * sizeof(fp_t) + mCOO->num_nonzeros * sizeof(size_t) +
-                             mCOO->num_nonzeros * sizeof(size_t) + mCOO->num_blocks * sizeof(block);
+    stats.memory_footprint = mCOO->num_nonzeros * sizeof(fp_t) + mCOO->num_nonzeros * sizeof(index_t) +
+                             mCOO->num_nonzeros * sizeof(index_t) + mCOO->num_blocks * sizeof(block);
     return stats;
 }
 
@@ -259,7 +259,7 @@ struct mtx_stats mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_CO
     mCSR->col_block_size = mCOO->col_block_size;
 
     mCSR->data = (fp_t *)malloc(mCSR->num_nonzeros * sizeof(fp_t));
-    mCSR->col = (size_t *)malloc(mCSR->num_nonzeros * sizeof(size_t));
+    mCSR->col = (index_t *)malloc(mCSR->num_nonzeros * sizeof(index_t));
     mCSR->blocks = (block *)calloc(mCSR->num_blocks, sizeof(block));
     mCSR->rowptr = (size_t *)calloc(mCSR->num_blocks * (mCSR->row_block_size + 1), sizeof(size_t));
     size_t total_rows = 0;
@@ -267,13 +267,13 @@ struct mtx_stats mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_CO
     {
         mCSR->blocks[b] = mCOO->blocks[b];
         mCSR->rowptr[total_rows] = 0;
-        size_t old_r = 0;
+        index_t old_r = 0;
         for (size_t i = 0; i < mCSR->blocks[b].num_nonzeros; i++)
         {
             size_t element_index = mCSR->blocks[b].block_offset + i;
             mCSR->data[element_index] = mCOO->data[element_index];
             mCSR->col[element_index] = mCOO->col[element_index];
-            size_t r = mCOO->row[element_index];
+            index_t r = mCOO->row[element_index];
             while (old_r < r)
             {
                 total_rows++;
@@ -295,7 +295,7 @@ struct mtx_stats mtx_CSR_create_from_mtx_COO(struct mtx_CSR *mCSR, struct mtx_CO
     // size = data + rowptrs + col indices + blocks
     stats.memory_footprint = mCSR->num_nonzeros * sizeof(fp_t) +
                              mCSR->num_blocks * (mCSR->row_block_size + 1) * sizeof(size_t) +
-                             mCSR->num_nonzeros * sizeof(size_t) + mCOO->num_blocks * sizeof(block);
+                             mCSR->num_nonzeros * sizeof(index_t) + mCOO->num_blocks * sizeof(block);
     return stats;
 }
 
@@ -337,7 +337,7 @@ struct mtx_stats mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CS
     }
     mELL->num_elements = total_elements;
     mELL->data = (fp_t *)calloc(mELL->num_elements, sizeof(fp_t));
-    mELL->col = (size_t *)calloc(mELL->num_elements, sizeof(size_t));
+    mELL->col = (index_t *)calloc(mELL->num_elements, sizeof(index_t));
 
     ri = 0;
     // copy data
@@ -388,7 +388,7 @@ struct mtx_stats mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CS
     stats.total_elements = mELL->num_elements;
     // size = data + col indices + blocks
     stats.memory_footprint =
-        mELL->num_elements * sizeof(fp_t) + mELL->num_elements * sizeof(size_t) + mELL->num_blocks * sizeof(block);
+        mELL->num_elements * sizeof(fp_t) + mELL->num_elements * sizeof(index_t) + mELL->num_blocks * sizeof(block);
     return stats;
 }
 
@@ -437,7 +437,7 @@ int mtx_ECSR_create_from_mtx_CSR(struct mtx_ECSR *mECSR, struct mtx_CSR *mCSR)
     mECSR->num_elements = total_elements;
     mECSR->data = (fp_t *)calloc(mECSR->num_elements, sizeof(fp_t));
     mECSR->rowptr = (size_t *)calloc(mECSR->num_blocks * (mECSR->row_block_size + 1), sizeof(size_t));
-    mECSR->col = (size_t *)calloc(mECSR->num_blocks * (mECSR->row_block_size + 1), sizeof(size_t));
+    mECSR->col = (index_t *)calloc(mECSR->num_blocks * (mECSR->row_block_size + 1), sizeof(index_t));
     ri = 0;
     for (size_t b = 0; b < mECSR->num_blocks; b++)
     {
@@ -518,7 +518,7 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
             }
         }
 
-        mDIA->data_blocks[i].longest_diagonal = max_col + 1;
+        mDIA->data_blocks[i].longest_diagonal = mCOO->row_block_size;
         mDIA->data_blocks[i].num_diagonals = num_diagonals;
         mDIA->data_blocks[i].offsets = (int *)calloc(num_diagonals, sizeof(int));
         mDIA->data_blocks[i].data = (fp_t *)calloc(num_diagonals * mDIA->data_blocks[i].longest_diagonal, sizeof(fp_t));
@@ -590,7 +590,7 @@ void print_matrix_coo(struct mtx_COO m)
         for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
         {
             size_t element_index = m.blocks[block_i].block_offset + i;
-            printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
+            printf("%zu %zu"INDEX_FMT" "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
                    m.row[element_index], m.col[element_index], m.data[element_index]);
         }
         printf("\n");
@@ -609,7 +609,7 @@ void print_matrix_csr(struct mtx_CSR m)
             for (size_t i = m.rowptr[ri]; i < m.rowptr[ri + 1]; i++)
             {
                 size_t element_index = m.blocks[block_i].block_offset + i;
-                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
+                printf("%zu %zu %zu "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
                        ri_b, m.col[element_index], m.data[element_index]);
             }
             ri++;
@@ -640,7 +640,7 @@ void print_matrix_ell(struct mtx_ELL m)
             for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
             {
                 size_t element_index = i * m.row_block_size + m.blocks[block_i].block_offset + r;
-                printf("%zu %zu %zu %zu %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r,
+                printf("%zu %zu %zu "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r,
                        m.col[element_index], m.data[element_index]);
             }
         }
