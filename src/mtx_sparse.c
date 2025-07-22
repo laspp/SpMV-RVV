@@ -12,7 +12,6 @@ struct mtx_MM
     fp_t data;
 };
 
-
 int mtx_COO_compare(const void *a, const void *b)
 {
     struct mtx_MM aa = *(struct mtx_MM *)a;
@@ -30,7 +29,8 @@ int mtx_COO_compare(const void *a, const void *b)
         return 0;
 }
 
-int block_compare(const block_hash *a, const block_hash *b) {
+int block_compare(const block_hash *a, const block_hash *b)
+{
     size_t ar = a->block_index.block_index_row;
     size_t ac = a->block_index.block_index_col;
     size_t br = b->block_index.block_index_row;
@@ -108,32 +108,43 @@ int mtx_COO_dump(struct mtx_COO *mCOO, FILE *f)
 // Function to read a COO matrix from a binary file
 struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
 {
-    struct mtx_stats stats= {0};
+    struct mtx_stats stats = {0};
     if (f == NULL)
         return stats;
 
     // Read header
-    if (fread(&mCOO->num_rows, sizeof(size_t), 1, f) != 1) return stats;
-    if (fread(&mCOO->num_cols, sizeof(size_t), 1, f) != 1) return stats;
-    if (fread(&mCOO->num_nonzeros, sizeof(size_t), 1, f) != 1) return stats;
-    if (fread(&mCOO->num_blocks, sizeof(size_t), 1, f) != 1) return stats;
-    if (fread(&mCOO->row_block_size, sizeof(size_t), 1, f) != 1) return stats;
-    if (fread(&mCOO->col_block_size, sizeof(size_t), 1, f) != 1) return stats;
+    if (fread(&mCOO->num_rows, sizeof(size_t), 1, f) != 1)
+        return stats;
+    if (fread(&mCOO->num_cols, sizeof(size_t), 1, f) != 1)
+        return stats;
+    if (fread(&mCOO->num_nonzeros, sizeof(size_t), 1, f) != 1)
+        return stats;
+    if (fread(&mCOO->num_blocks, sizeof(size_t), 1, f) != 1)
+        return stats;
+    if (fread(&mCOO->row_block_size, sizeof(size_t), 1, f) != 1)
+        return stats;
+    if (fread(&mCOO->col_block_size, sizeof(size_t), 1, f) != 1)
+        return stats;
 
     // Allocate memory
     mCOO->blocks = (block *)malloc(mCOO->num_blocks * sizeof(block));
     mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
     mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
     mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
-    if (!mCOO->blocks || !mCOO->row || !mCOO->col || !mCOO->data) return stats;
+    if (!mCOO->blocks || !mCOO->row || !mCOO->col || !mCOO->data)
+        return stats;
 
     // Read blocks
-    if (fread(mCOO->blocks, sizeof(block), mCOO->num_blocks, f) != mCOO->num_blocks) return stats;
+    if (fread(mCOO->blocks, sizeof(block), mCOO->num_blocks, f) != mCOO->num_blocks)
+        return stats;
 
     // Read row, col, data arrays
-    if (fread(mCOO->row, sizeof(index_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
-    if (fread(mCOO->col, sizeof(index_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
-    if (fread(mCOO->data, sizeof(fp_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros) return stats;
+    if (fread(mCOO->row, sizeof(index_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros)
+        return stats;
+    if (fread(mCOO->col, sizeof(index_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros)
+        return stats;
+    if (fread(mCOO->data, sizeof(fp_t), mCOO->num_nonzeros, f) != mCOO->num_nonzeros)
+        return stats;
 
     fclose(f);
     stats.format = COO;
@@ -150,27 +161,30 @@ struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
 
 struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f)
 {
-    char *line=NULL;
-    size_t len =  0;
+    char *line = NULL;
+    size_t len = 0;
     // skip comments
-   while (getline(&line, &len, f) != -1)
+    while (getline(&line, &len, f) != -1)
     {
-        if (line[0] != '%') break;
+        if (line[0] != '%')
+            break;
     }
     // get matrix size
-    if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3){
+    if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3)
+    {
         printf("Invalid mtx header\n");
         exit(1);
     }
     mCOO->row_block_size = row_block_size > 0 ? row_block_size : mCOO->num_rows;
     mCOO->col_block_size = col_block_size > 0 ? col_block_size : mCOO->num_cols;
-    
+
     // allocate matrix
     struct mtx_MM *mMM = (struct mtx_MM *)malloc(mCOO->num_nonzeros * sizeof(struct mtx_MM));
     mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
     mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
     mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
-    if (!mMM || !mCOO->row || !mCOO->col || !mCOO->data) {
+    if (!mMM || !mCOO->row || !mCOO->col || !mCOO->data)
+    {
         printf("COO Allocation failure\n");
         exit(1);
     }
@@ -180,9 +194,11 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
     fp_t val;
     while (i < mCOO->num_nonzeros && getline(&line, &len, f) != -1)
     {
-        int num_elements = sscanf(line, INDEX_FMT" "INDEX_FMT" "FP_SCANF_FMT, &r, &c, &val);
-        if (num_elements < 2) continue; // skip malformed
-        if (num_elements == 2) val=1.0;
+        int num_elements = sscanf(line, INDEX_FMT " " INDEX_FMT " " FP_SCANF_FMT, &r, &c, &val);
+        if (num_elements < 2)
+            continue; // skip malformed
+        if (num_elements == 2)
+            val = 1.0;
         r--;
         c--;
         mMM[i].row = r;
@@ -192,7 +208,7 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
     }
     fclose(f);
     free(line);
-    //Sort
+    // Sort
     qsort(mMM, mCOO->num_nonzeros, sizeof(struct mtx_MM), mtx_COO_compare);
     // Create blocks
     block_hash *block_map = NULL;
@@ -204,7 +220,8 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
         block_key_t block_index = {brow, bcol};
         block_hash *entry = NULL;
         HASH_FIND(hh, block_map, &block_index, sizeof(block_key_t), entry);
-        if (!entry) {
+        if (!entry)
+        {
             entry = calloc(1, sizeof(block_hash));
             entry->block_index = block_index;
             HASH_ADD(hh, block_map, block_index, sizeof(block_key_t), entry);
@@ -220,7 +237,8 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
 
     block_hash *b, *tmp;
     size_t block_i = 0;
-    HASH_ITER(hh, block_map, b, tmp) {
+    HASH_ITER(hh, block_map, b, tmp)
+    {
         mCOO->blocks[block_i].block_index_row = b->block_index.block_index_row;
         mCOO->blocks[block_i].block_index_col = b->block_index.block_index_col;
         mCOO->blocks[block_i].num_nonzeros = b->num_nonzeros;
@@ -247,13 +265,12 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
         block_key_t block_index = {block_index_row, block_index_col};
         block_index_map *lookup = NULL;
         HASH_FIND(hh, block_lookup, &block_index, sizeof(block_key_t), lookup);
-        
+
         size_t bidx = lookup->block_id;
         size_t idx = mCOO->blocks[bidx].block_offset++;
         mCOO->data[idx] = mMM[i].data;
         mCOO->row[idx] = mMM[i].row % mCOO->row_block_size;
         mCOO->col[idx] = mMM[i].col % mCOO->col_block_size;
-
     }
     // fix block offsets
     for (size_t block_i = 0; block_i < mCOO->num_blocks; block_i++)
@@ -263,7 +280,8 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
     free(mMM);
     // Free block index map
     block_index_map *bi, *tmpi;
-    HASH_ITER(hh, block_lookup, bi, tmpi) {
+    HASH_ITER(hh, block_lookup, bi, tmpi)
+    {
         HASH_DEL(block_lookup, bi);
         free(bi);
     }
@@ -631,8 +649,9 @@ void print_matrix_coo(struct mtx_COO m)
         for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
         {
             size_t element_index = m.blocks[block_i].block_offset + i;
-            printf("%zu %zu "INDEX_FMT" "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
-                   m.row[element_index], m.col[element_index], m.data[element_index]);
+            printf("%zu %zu " INDEX_FMT " " INDEX_FMT " %f\n", m.blocks[block_i].block_index_row,
+                   m.blocks[block_i].block_index_col, m.row[element_index], m.col[element_index],
+                   m.data[element_index]);
         }
         printf("\n");
     }
@@ -650,8 +669,8 @@ void print_matrix_csr(struct mtx_CSR m)
             for (size_t i = m.rowptr[ri]; i < m.rowptr[ri + 1]; i++)
             {
                 size_t element_index = m.blocks[block_i].block_offset + i;
-                printf("%zu %zu %zu "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
-                       ri_b, m.col[element_index], m.data[element_index]);
+                printf("%zu %zu %zu " INDEX_FMT " %f\n", m.blocks[block_i].block_index_row,
+                       m.blocks[block_i].block_index_col, ri_b, m.col[element_index], m.data[element_index]);
             }
             ri++;
             ri_b++;
@@ -681,8 +700,8 @@ void print_matrix_ell(struct mtx_ELL m)
             for (size_t i = 0; i < m.blocks[block_i].num_elementsinrow; i++)
             {
                 size_t element_index = i * m.row_block_size + m.blocks[block_i].block_offset + r;
-                printf("%zu %zu %zu "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col, r,
-                       m.col[element_index], m.data[element_index]);
+                printf("%zu %zu %zu " INDEX_FMT " %f\n", m.blocks[block_i].block_index_row,
+                       m.blocks[block_i].block_index_col, r, m.col[element_index], m.data[element_index]);
             }
         }
         printf("\n");
@@ -691,7 +710,7 @@ void print_matrix_ell(struct mtx_ELL m)
 
 void print_stats(struct mtx_stats stats)
 {
-    printf("%-8s %10zu %10zu %10zu %10zu %10zu %10zu %10zu %10d %10.4f %15ld %10.4f\n", str_spmv_format[stats.format], stats.rows,
-           stats.cols, stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint, stats.flops,
-           stats.iterations, stats.time, stats.cycles, stats.result);
+    printf("%-8s %10zu %10zu %10zu %10zu %10zu %10zu %10zu %10d %10.4f %15ld %10.4f\n", str_spmv_format[stats.format],
+           stats.rows, stats.cols, stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint,
+           stats.flops, stats.iterations, stats.time, stats.cycles, stats.result);
 }
