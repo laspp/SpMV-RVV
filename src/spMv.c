@@ -5,44 +5,49 @@
 #define MAX(x, y) (((x) > (y)) ? (x) : (y))
 #define MIN(x, y) (((x) < (y)) ? (x) : (y))
 
-fp_t *spMv_coo(struct mtx_COO spM, fp_t *v_in, fp_t *v_out)
+fp_t *spMv_coo(struct mtx_COO spM, fp_t *restrict v_in, fp_t *restrict v_out)
 {
     // for (size_t i = 0; i < spM.num_nonzeros; i++)
     //     v_out[spM.row[i]] += spM.data[i] * v_in[spM.col[i]];
     // return v_out;
-
+    const fp_t *restrict data_ptr = spM.data;
+    const index_t *restrict col_ptr = spM.col;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t offset = spM.blocks[block_i].block_offset;
         for (size_t i = 0; i < spM.blocks[block_i].num_nonzeros; i++)
         {
-            size_t element_index = spM.blocks[block_i].block_offset + i;
+            const size_t element_index = offset + i;
             v_out[spM.row[element_index] + row_offset] +=
-                spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
+                data_ptr[element_index] * v_in[col_ptr[element_index] + col_offset];
         }
     }
     return v_out;
 }
 
-fp_t *spMv_csr(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
+fp_t *spMv_csr(struct mtx_CSR spM, fp_t *restrict v_in, fp_t *restrict v_out)
 {
     // for (size_t i = 0; i < spM.num_rows; i++)
     //     for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
     //         v_out[i] += spM.data[j] * v_in[spM.col[j]];
     size_t ri = 0;
+    const fp_t *restrict data_ptr = spM.data;
+    const index_t *restrict col_ptr = spM.col;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t offset = spM.blocks[block_i].block_offset; 
         size_t block_row = 0;
         while (spM.rowptr[ri] < spM.blocks[block_i].num_nonzeros)
         {
-            size_t r = block_row + row_offset;
+            const size_t r = block_row + row_offset;
             for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri + 1]; i++)
             {
-                size_t element_index = spM.blocks[block_i].block_offset + i;
-                v_out[r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
+                const size_t element_index = offset + i;
+                v_out[r] += data_ptr[element_index] * v_in[col_ptr[element_index] + col_offset];
             }
             ri++;
             block_row++;
@@ -52,7 +57,7 @@ fp_t *spMv_csr(struct mtx_CSR spM, fp_t *v_in, fp_t *v_out)
     return v_out;
 }
 
-fp_t *spMv_ecsr(struct mtx_ECSR spM, fp_t *v_in, fp_t *v_out)
+fp_t *spMv_ecsr(struct mtx_ECSR spM, fp_t *restrict v_in, fp_t *restrict v_out)
 {
     // for (size_t i = 0; i < spM.num_rows; i++)
     //     for (size_t j = spM.rowptr[i]; j < spM.rowptr[i + 1]; j++)
@@ -82,17 +87,22 @@ fp_t *spMv_ecsr(struct mtx_ECSR spM, fp_t *v_in, fp_t *v_out)
     return v_out;
 }
 
-fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
+fp_t *spMv_ell(struct mtx_ELL spM, fp_t *restrict v_in, fp_t *restrict v_out)
 {
     // for (size_t i = 0; i < spM.num_rows; i++)
     //     for (size_t j = 0; j < spM.num_elementsinrow; j++)
     //         v_out[i] += spM.data[j * spM.num_rows + i] * v_in[spM.col[j * spM.num_rows + i]];
     // print the data field in spm
-
+    const fp_t *restrict data_ptr = spM.data;
+    const index_t *restrict col_ptr = spM.col;
+    const size_t row_block_size = spM.row_block_size; 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t offset = spM.blocks[block_i].block_offset;
+        const size_t valid_rows = MIN(row_block_size, spM.num_rows - row_offset);
+        const size_t ncols = spM.blocks[block_i].num_elementsinrow;
         // row-major order multiplication
         // for (size_t r = 0; r < spM.row_block_size; r++)
         // {
@@ -102,13 +112,14 @@ fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
         //         i; v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
         //     }
         // }
-        for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
+        for (size_t i = 0; i < ncols; i++)
         {
-            for (size_t r = 0; r < spM.row_block_size; r++)
+            const size_t tmp = offset + i * row_block_size;
+            for (size_t r = 0; r < valid_rows; r++)
             {
-                size_t element_index = spM.blocks[block_i].block_offset + i * spM.row_block_size + r;
-                if(row_offset+r>=spM.num_rows) break;
-                v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
+                //if(row_offset + r >=spM.num_rows) break;
+                const size_t element_index =  tmp + r;
+                v_out[row_offset + r] += data_ptr[element_index] * v_in[col_ptr[element_index] + col_offset];
             }
         }
     }
@@ -117,7 +128,7 @@ fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
 }
 
 // Todo: implement the lmul version of the vcsr
-fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
+fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
 
 #if rvv==1
@@ -284,7 +295,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
 
 
-fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
+fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
 
 #if rvv==1
@@ -379,7 +390,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     return v_out;
 }
 
-fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
+fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
 
 #if rvv==1
@@ -454,7 +465,7 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
 }
 
 // v1_lmul version: relies on gather instruction and loads/saves the output when we enter a new row block. Employs also
-fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
+fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
 #if rvv==1
     int req_vlen, avlen, lmul, max_vlen;
@@ -530,7 +541,7 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
 }
 
 
-fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
+fp_t *spMv_dia(struct mtx_DIA spM, fp_t *restrict v_in, fp_t *restrict v_out)
 {
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
@@ -539,23 +550,21 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
 
         struct mtx_DIA_block *data_block = &spM.data_blocks[block_i];
-
+        const size_t stride = data_block->longest_diagonal;
+        const fp_t *restrict data_ptr = data_block->data;
+        
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {
-            const int diagonal_offset = data_block->offsets[i];
-            for (size_t j = 0; j < data_block->longest_diagonal; j++)
+            const int offset = data_block->offsets[i];
+            const int offset_pos = MAX(0, offset);
+            const int offset_neg = -MIN(0, offset);
+            for (size_t j = 0; j < stride; j++)
             {
-                const fp_t val = data_block->data[i * data_block->longest_diagonal + j];
-                const size_t mtx_col = j + MAX(0, diagonal_offset);
-                const size_t mtx_row = j - MIN(diagonal_offset, 0);
-
-                if (val != 0)
-                {
-                    const size_t source_idx = col_offset + mtx_col; // index in the input vector
-                    const size_t target_idx = row_offset + mtx_row; // index in the output vector
-
-                    v_out[target_idx] += val * v_in[source_idx];
-                }
+                const fp_t val = data_ptr[i * stride + j];
+                //if (val == 0) continue;
+                const size_t source_idx = col_offset + j + offset_pos;; // index in the input vector
+                const size_t target_idx = row_offset + j + offset_neg; // index in the output vector
+                v_out[target_idx] += val * v_in[source_idx];
             }
         }
     }

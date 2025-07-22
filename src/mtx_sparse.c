@@ -547,6 +547,130 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
     mDIA->num_blocks = mCOO->num_blocks;
     mDIA->row_block_size = mCOO->row_block_size;
     mDIA->col_block_size = mCOO->col_block_size;
+
+    mDIA->blocks = (block *)calloc(mDIA->num_blocks, sizeof(block));
+    mDIA->data_blocks = (struct mtx_DIA_block *)calloc(mDIA->num_blocks, sizeof(struct mtx_DIA_block));
+
+    size_t *block_num_diagonals = (size_t *)calloc(mCOO->num_blocks, sizeof(size_t));
+    size_t total_diagonal_floats = 0;
+
+    // Step 1: Precompute number of diagonals per block and total memory required
+    for (size_t i = 0; i < mCOO->num_blocks; i++) {
+        size_t block_row_size = mCOO->row_block_size;
+        size_t block_col_size = mCOO->col_block_size;
+        size_t num_possible_diagonals = block_row_size + block_col_size - 1;
+        size_t *possible_diagonals = (size_t *)calloc(num_possible_diagonals, sizeof(size_t));
+        size_t num_diagonals = 0;
+
+        for (size_t j = 0; j < mCOO->blocks[i].num_nonzeros; j++) {
+            const size_t element_index = mCOO->blocks[i].block_offset + j;
+            const size_t row = mCOO->row[element_index] % block_row_size;
+            const size_t col = mCOO->col[element_index] % block_col_size;
+            const size_t diagonal = col - row;
+            const size_t diag_idx = diagonal + block_row_size - 1;
+            if (possible_diagonals[diag_idx] == 0) {
+                possible_diagonals[diag_idx] = 1;
+                num_diagonals++;
+            }
+        }
+
+        block_num_diagonals[i] = num_diagonals;
+        total_diagonal_floats += num_diagonals * block_row_size;
+
+        free(possible_diagonals);
+    }
+
+    // Step 2: Allocate single contiguous memory for all block data
+    mDIA->global_data = (fp_t *)calloc(total_diagonal_floats, sizeof(fp_t));
+    size_t global_offset = 0;
+
+    // Step 3: Populate per-block metadata and assign slices of global_data
+    for (size_t i = 0; i < mCOO->num_blocks; i++) {
+        mDIA->blocks[i] = mCOO->blocks[i];
+
+        const size_t block_row_size = mCOO->row_block_size;
+        const size_t block_col_size = mCOO->col_block_size;
+        const size_t num_possible_diagonals = block_row_size + block_col_size - 1;
+
+        size_t *possible_diagonals = (size_t *)calloc(num_possible_diagonals, sizeof(size_t));
+        size_t *diagonals_to_data = (size_t *)calloc(num_possible_diagonals, sizeof(size_t));
+
+        // Mark used diagonals
+        for (size_t j = 0; j < mCOO->blocks[i].num_nonzeros; j++) {
+            const size_t element_index = mCOO->blocks[i].block_offset + j;
+            const size_t row = mCOO->row[element_index] % block_row_size;
+            const size_t col = mCOO->col[element_index] % block_col_size;
+            const size_t diagonal = col - row;
+            possible_diagonals[diagonal + block_row_size - 1] = 1;
+        }
+
+        // Allocate and fill offset array
+        size_t num_diagonals = block_num_diagonals[i];
+        mDIA->data_blocks[i].num_diagonals = num_diagonals;
+        mDIA->data_blocks[i].longest_diagonal = block_row_size;
+        mDIA->data_blocks[i].offsets = (int *)calloc(num_diagonals, sizeof(int));
+
+        mDIA->data_blocks[i].data = &mDIA->global_data[global_offset];
+        global_offset += num_diagonals * block_row_size;
+
+        size_t insert_idx = 0;
+        for (size_t j = 0; j < num_possible_diagonals; j++) {
+            if (possible_diagonals[j] == 1) {
+                diagonals_to_data[j] = insert_idx;
+                mDIA->data_blocks[i].offsets[insert_idx++] = (int)j - (int)block_row_size + 1;
+            }
+        }
+
+        // Fill diagonal data
+        for (size_t j = 0; j < mCOO->blocks[i].num_nonzeros; j++) {
+            const size_t element_index = mCOO->blocks[i].block_offset + j;
+            const size_t row = mCOO->row[element_index] % block_row_size;
+            const size_t col = mCOO->col[element_index] % block_col_size;
+            const fp_t value = mCOO->data[element_index];
+            const size_t diagonal = col - row;
+            const size_t diag_idx = diagonal + block_row_size - 1;
+
+            const int offset_val = mDIA->data_blocks[i].offsets[diagonals_to_data[diag_idx]];
+            const size_t col_offset = offset_val <= 0 ? 0 : offset_val;
+
+            const size_t data_idx = diagonals_to_data[diag_idx] * block_row_size + (col - col_offset);
+            mDIA->data_blocks[i].data[data_idx] = value;
+        }
+
+        free(possible_diagonals);
+        free(diagonals_to_data);
+    }
+
+    
+
+    // Return stats
+    struct mtx_stats stats;
+    stats.format = DIA;
+    stats.rows = mCOO->num_rows;
+    stats.cols = mCOO->num_cols;
+    stats.blocks = mCOO->num_blocks;
+    stats.nonzero_elements = mCOO->num_nonzeros;
+    stats.total_elements = mCOO->num_nonzeros;
+    stats.memory_footprint =
+        total_diagonal_floats * sizeof(fp_t) +
+        mCOO->num_blocks * sizeof(block) +
+        mCOO->num_blocks * sizeof(struct mtx_DIA_block) +
+        mCOO->num_blocks * sizeof(int *) + // for offsets
+        mCOO->num_blocks * sizeof(int) * block_num_diagonals[0]; // rough estimate
+
+    free(block_num_diagonals);
+    return stats;
+}
+
+/* OLD PER BLOCK
+struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_COO *mCOO)
+{
+    mDIA->num_nonzeros = mCOO->num_nonzeros;
+    mDIA->num_rows = mCOO->num_rows;
+    mDIA->num_cols = mCOO->num_cols;
+    mDIA->num_blocks = mCOO->num_blocks;
+    mDIA->row_block_size = mCOO->row_block_size;
+    mDIA->col_block_size = mCOO->col_block_size;
     mDIA->blocks = (block *)calloc(mDIA->num_blocks, sizeof(block));
     mDIA->data_blocks = (struct mtx_DIA_block *)calloc(mDIA->num_blocks, sizeof(struct mtx_DIA_block));
 
@@ -627,13 +751,13 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
                              mCOO->num_nonzeros * sizeof(size_t) + mCOO->num_blocks * sizeof(block);
     return stats;
 }
-
+*/
 int mtx_DIA_free(struct mtx_DIA *mDIA)
 {
     for (size_t i = 0; i < mDIA->num_blocks; ++i)
     {
         free(mDIA->data_blocks[i].offsets);
-        free(mDIA->data_blocks[i].data);
+        //free(mDIA->data_blocks[i].data);
     }
     free(mDIA->data_blocks);
     free(mDIA->blocks);
@@ -710,7 +834,7 @@ void print_matrix_ell(struct mtx_ELL m)
 
 void print_stats(struct mtx_stats stats)
 {
-    printf("%-8s %10zu %10zu %10zu %10zu %10zu %10zu %10zu %10d %10.4f %15ld %10.4f\n", str_spmv_format[stats.format],
-           stats.rows, stats.cols, stats.blocks, stats.total_elements, stats.nonzero_elements, stats.memory_footprint,
+    printf("%-8s %10zu %10zu %10zu %10zu %10zu %10.3f %10zu %10d %10.4f %15ld %10.4f\n", str_spmv_format[stats.format],
+           stats.rows, stats.cols, stats.blocks, stats.total_elements, stats.nonzero_elements, ((double)stats.memory_footprint)/(1024*1024),
            stats.flops, stats.iterations, stats.time, stats.cycles, stats.result);
 }

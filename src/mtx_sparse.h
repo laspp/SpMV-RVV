@@ -145,6 +145,7 @@ typedef enum E_SPMV_FORMAT
     {
         struct mtx_DIA_block *data_blocks;
         block *blocks;
+        fp_t * global_data;
         size_t num_blocks;
         size_t row_block_size;
         size_t col_block_size;

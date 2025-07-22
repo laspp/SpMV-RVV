@@ -255,7 +255,7 @@ int main(int argc, char *argv[])
     struct mtx_stats stats;
     // print header
     printf("%-8s %10s %10s %10s %10s %10s %10s %10s %10s %10s %15s %10s\n", "FORMAT", "ROWS", "COLS", "BLOCKS", "TOTAL",
-           "NNZ", "MEM[B]", "FLOPS", "ITERS", "TIME", "CYCLES", "RESULT");
+           "NNZ", "MEM[MB]", "FLOPS", "ITERS", "TIME", "CYCLES", "RESULT");
     for (int f = COO; f < ALL; f++)
     {
         if (formats[f])
