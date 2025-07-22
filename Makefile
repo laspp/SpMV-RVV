@@ -34,8 +34,8 @@ CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOA
 CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
 
 #clang orangepi
-#CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Rpass=loop-vectorize -fno-vectorize -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
-#CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Rpass=loop-vectorize -fno-vectorize -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
+#CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Rpass=loop-vectorize -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
+#CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Rpass=loop-vectorize -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
 
 #clang EPAC
 #CFLAGSrisc = -Wall -Wextra -std=gnu99 -DDEBUG=1 -march=rv64g -mepi -O2 -g $(NO_AUTOVEC) -mcpu=avispado $(SDV_TRACE_INCL)  -fno-vectorize  -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -D$(RVV0_7) -Drvv=$(rvv)

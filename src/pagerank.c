@@ -52,7 +52,17 @@ void print_p(fp_t *pagerank, fp_t *new_pagerank, size_t n)
 fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats)
 {
     fp_t *pagerank = (fp_t *)calloc(n_pages, sizeof(fp_t));
+    if(pagerank == NULL)
+    {
+        printf("pagerank Memory allocation failed");
+        exit(1);
+    }
     fp_t *new_pagerank = (fp_t *)calloc(n_pages, sizeof(fp_t));
+    if(new_pagerank == NULL)
+    {
+        printf("new_pagerank Memory allocation failed");
+        exit(1);
+    }
     fp_t *temp_pagerank;
     fp_t damping_factor = 0.85;
     double epsilon = 0.0001;
@@ -87,12 +97,15 @@ fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, 
         double stop = timestamp();
         average_time += (stop - start);
         average_cycles += (cycles_stop - cycles_start);
-        new_pagerank = damp_pagerank(new_pagerank, n_pages, damping_factor);
-        temp_pagerank = pagerank;
-        pagerank = new_pagerank;
-        new_pagerank = temp_pagerank;
+        //DISABLED pagerank
+        //new_pagerank = damp_pagerank(new_pagerank, n_pages, damping_factor);
+        //Uncomment if you want pagerank
+        //temp_pagerank = pagerank;
+        //pagerank = new_pagerank;
+        //new_pagerank = temp_pagerank;
 
-        if (check_convergence(pagerank, new_pagerank, n_pages, epsilon) || iterations >= max_iterations)
+        //if (check_convergence(pagerank, new_pagerank, n_pages, epsilon) || iterations >= max_iterations)
+        if (iterations >= max_iterations)
             break;
         iterations++;
     }
@@ -103,6 +116,9 @@ fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, 
 #endif
     // printf("Iterations: %d Average time: %f\n", iterations, average_time / iterations);
     //  Free memory
-    free(new_pagerank);
-    return pagerank;
+    //Uncomment if you want pagerank
+    //free(new_pagerank);
+    //return pagerank;
+    free(pagerank);
+    return new_pagerank;
 }

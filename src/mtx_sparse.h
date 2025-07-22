@@ -7,13 +7,13 @@ extern "C"
 
 #ifndef MTX_SPARSE
 #define MTX_SPARSE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include "fp_type.h"
+#include "uthash.h"
 
-    typedef enum E_SPMV_FORMAT
+typedef enum E_SPMV_FORMAT
     {
         COO = 0,
         CSR,
@@ -46,6 +46,25 @@ extern "C"
         mtx M;
     } matrix;
 
+    typedef struct {
+    size_t block_index_row;
+    size_t block_index_col;
+    } block_key_t;
+
+    typedef struct {
+    block_key_t block_index;
+    size_t num_nonzeros;
+    UT_hash_handle hh;
+    
+    } block_hash;
+
+    typedef struct {
+    block_key_t block_index;
+    size_t block_id;
+    UT_hash_handle hh;
+    } block_index_map;
+
+
     typedef struct s_block
     {
         size_t block_offset;
@@ -55,6 +74,7 @@ extern "C"
         size_t num_elementsinrow;
 
     } block;
+
 
     struct mtx_COO // COOrdinates
     {

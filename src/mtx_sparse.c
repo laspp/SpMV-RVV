@@ -12,6 +12,7 @@ struct mtx_MM
     fp_t data;
 };
 
+
 int mtx_COO_compare(const void *a, const void *b)
 {
     struct mtx_MM aa = *(struct mtx_MM *)a;
@@ -24,6 +25,23 @@ int mtx_COO_compare(const void *a, const void *b)
     else if (aa.col < bb.col)
         return -1;
     else if (aa.col > bb.col)
+        return +1;
+    else
+        return 0;
+}
+
+int block_compare(const block_hash *a, const block_hash *b) {
+    size_t ar = a->block_index.block_index_row;
+    size_t ac = a->block_index.block_index_col;
+    size_t br = b->block_index.block_index_row;
+    size_t bc = b->block_index.block_index_col;
+    if (ar < br)
+        return -1;
+    else if (ar > br)
+        return +1;
+    else if (ac < bc)
+        return -1;
+    else if (ac > bc)
         return +1;
     else
         return 0;
@@ -132,100 +150,123 @@ struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
 
 struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f)
 {
-    char line[1024];
+    char *line=NULL;
+    size_t len =  0;
     // skip comments
-    do
+   while (getline(&line, &len, f) != -1)
     {
-        if (fgets(line, 1024, f) == NULL)
-            exit(1);
-    } while (line[0] == '%');
+        if (line[0] != '%') break;
+    }
     // get matrix size
-    if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3)
+    if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3){
+        printf("Invalid mtx header\n");
         exit(1);
-    // compute number of blocks (inefficient but works if the matrix is not to big)
-    size_t num_blocks_row = 0;
-    size_t num_blocks_col = 0;
-    if (row_block_size * col_block_size > 0)
-    {
-        num_blocks_row = (mCOO->num_rows + row_block_size - 1) / (row_block_size);
-        num_blocks_col = (mCOO->num_cols + col_block_size - 1) / (col_block_size);
-        mCOO->num_blocks = num_blocks_row * num_blocks_col;
-        mCOO->row_block_size = row_block_size;
-        mCOO->col_block_size = col_block_size;
     }
-    else
-    {
-        num_blocks_col = 1;
-        num_blocks_row = 1;
-        mCOO->num_blocks = 1;
-        mCOO->row_block_size = mCOO->num_rows;
-        mCOO->col_block_size = mCOO->num_cols;
-    }
+    mCOO->row_block_size = row_block_size > 0 ? row_block_size : mCOO->num_rows;
+    mCOO->col_block_size = col_block_size > 0 ? col_block_size : mCOO->num_cols;
+    
     // allocate matrix
     struct mtx_MM *mMM = (struct mtx_MM *)malloc(mCOO->num_nonzeros * sizeof(struct mtx_MM));
     mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
     mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
     mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
-    mCOO->blocks = (block *)calloc(mCOO->num_blocks, sizeof(block));
+    if (!mMM || !mCOO->row || !mCOO->col || !mCOO->data) {
+        printf("COO Allocation failure\n");
+        exit(1);
+    }
     // read data
-    for (size_t i = 0; i < mCOO->num_nonzeros; i++)
+    size_t i = 0;
+    index_t r, c;
+    fp_t val;
+    while (i < mCOO->num_nonzeros && getline(&line, &len, f) != -1)
     {
-        char line[256];
-        if (fgets(line, sizeof(line), f))
-        {
-            int num_elements = sscanf(line, "%zu %zu " FP_SCANF_FMT, &mMM[i].row, &mMM[i].col, &mMM[i].data);
-            if (num_elements == 3)
-            {
-                mMM[i].row--; /* adjust from 1-based to 0-based row/column */
-                mMM[i].col--;
-            }
-            else if (num_elements == 2)
-            {
-                mMM[i].row--; /* adjust from 1-based to 0-based row/column */
-                mMM[i].col--;
-                mMM[i].data = 1.0;
-            }
-        }
+        int num_elements = sscanf(line, INDEX_FMT" "INDEX_FMT" "FP_SCANF_FMT, &r, &c, &val);
+        if (num_elements < 2) continue; // skip malformed
+        if (num_elements == 2) val=1.0;
+        r--;
+        c--;
+        mMM[i].row = r;
+        mMM[i].col = c;
+        mMM[i].data = val;
+        i++;
     }
     fclose(f);
-    // sort elements
+    free(line);
+    //Sort
     qsort(mMM, mCOO->num_nonzeros, sizeof(struct mtx_MM), mtx_COO_compare);
-    // compute block sizes
+    // Create blocks
+    block_hash *block_map = NULL;
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
     {
-        // compute block index
-        size_t block_index_row = mMM[i].row / mCOO->row_block_size;
-        size_t block_index_col = mMM[i].col / mCOO->col_block_size;
-        size_t block_i = block_index_row * num_blocks_col + block_index_col;
-        if (mCOO->blocks[block_i].num_nonzeros == 0)
-        {
-            mCOO->blocks[block_i].block_index_row = block_index_row;
-            mCOO->blocks[block_i].block_index_col = block_index_col;
+        size_t brow = mMM[i].row / mCOO->row_block_size;
+        size_t bcol = mMM[i].col / mCOO->col_block_size;
+
+        block_key_t block_index = {brow, bcol};
+        block_hash *entry = NULL;
+        HASH_FIND(hh, block_map, &block_index, sizeof(block_key_t), entry);
+        if (!entry) {
+            entry = calloc(1, sizeof(block_hash));
+            entry->block_index = block_index;
+            HASH_ADD(hh, block_map, block_index, sizeof(block_key_t), entry);
+            fflush(stdout);
         }
-        mCOO->blocks[block_i].num_nonzeros++;
+        entry->num_nonzeros++;
     }
+    HASH_SORT(block_map, block_compare);
+    // Move blocks to flat array
+    mCOO->num_blocks = HASH_COUNT(block_map);
+    mCOO->blocks = malloc(mCOO->num_blocks * sizeof(block));
+    block_index_map *block_lookup = NULL;
+
+    block_hash *b, *tmp;
+    size_t block_i = 0;
+    HASH_ITER(hh, block_map, b, tmp) {
+        mCOO->blocks[block_i].block_index_row = b->block_index.block_index_row;
+        mCOO->blocks[block_i].block_index_col = b->block_index.block_index_col;
+        mCOO->blocks[block_i].num_nonzeros = b->num_nonzeros;
+        mCOO->blocks[block_i].block_offset = 0;
+
+        block_index_map *map = malloc(sizeof(block_index_map));
+        map->block_index = b->block_index;
+        map->block_id = block_i;
+        HASH_ADD(hh, block_lookup, block_index, sizeof(block_key_t), map);
+
+        block_i++;
+        HASH_DEL(block_map, b);
+        free(b);
+    }
+
     mCOO = compute_block_offsets(mCOO);
-    // reorder elements
+    // reorder elements according to blocks
     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
     {
         // compute block index
         size_t block_index_row = mMM[i].row / mCOO->row_block_size;
         size_t block_index_col = mMM[i].col / mCOO->col_block_size;
-        size_t block_i = block_index_row * num_blocks_col + block_index_col;
-        size_t element_index = mCOO->blocks[block_i].block_offset;
-        mCOO->data[element_index] = mMM[i].data;
-        mCOO->row[element_index] = mMM[i].row % mCOO->row_block_size;
-        mCOO->col[element_index] = mMM[i].col % mCOO->col_block_size;
-        mCOO->blocks[block_i].block_offset++;
+
+        block_key_t block_index = {block_index_row, block_index_col};
+        block_index_map *lookup = NULL;
+        HASH_FIND(hh, block_lookup, &block_index, sizeof(block_key_t), lookup);
+        
+        size_t bidx = lookup->block_id;
+        size_t idx = mCOO->blocks[bidx].block_offset++;
+        mCOO->data[idx] = mMM[i].data;
+        mCOO->row[idx] = mMM[i].row % mCOO->row_block_size;
+        mCOO->col[idx] = mMM[i].col % mCOO->col_block_size;
+
     }
-    mCOO = remove_zero_blocks(mCOO);
     // fix block offsets
     for (size_t block_i = 0; block_i < mCOO->num_blocks; block_i++)
     {
         mCOO->blocks[block_i].block_offset -= mCOO->blocks[block_i].num_nonzeros;
     }
     free(mMM);
-    
+    // Free block index map
+    block_index_map *bi, *tmpi;
+    HASH_ITER(hh, block_lookup, bi, tmpi) {
+        HASH_DEL(block_lookup, bi);
+        free(bi);
+    }
     struct mtx_stats stats;
     stats.format = COO;
     stats.rows = mCOO->num_rows;
@@ -320,7 +361,7 @@ struct mtx_stats mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CS
     mELL->blocks = (block *)calloc(mELL->num_blocks, sizeof(block));
     size_t ri = 0;
     size_t total_elements = 0;
-    // find number of elements in fow for each block
+    // find number of elements in row for each block
     for (size_t b = 0; b < mCSR->num_blocks; b++)
     {
         mELL->blocks[b] = mCSR->blocks[b];
@@ -590,7 +631,7 @@ void print_matrix_coo(struct mtx_COO m)
         for (size_t i = 0; i < m.blocks[block_i].num_nonzeros; i++)
         {
             size_t element_index = m.blocks[block_i].block_offset + i;
-            printf("%zu %zu"INDEX_FMT" "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
+            printf("%zu %zu "INDEX_FMT" "INDEX_FMT" %f\n", m.blocks[block_i].block_index_row, m.blocks[block_i].block_index_col,
                    m.row[element_index], m.col[element_index], m.data[element_index]);
         }
         printf("\n");
