@@ -52,7 +52,17 @@ void print_p(fp_t *pagerank, fp_t *new_pagerank, size_t n)
 fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, struct mtx_stats *stats)
 {
     fp_t *pagerank = (fp_t *)calloc(n_pages, sizeof(fp_t));
+    if(pagerank == NULL)
+    {
+        printf("pagerank Memory allocation failed");
+        exit(1);
+    }
     fp_t *new_pagerank = (fp_t *)calloc(n_pages, sizeof(fp_t));
+    if(new_pagerank == NULL)
+    {
+        printf("new_pagerank Memory allocation failed");
+        exit(1);
+    }
     fp_t *temp_pagerank;
     fp_t damping_factor = 0.85;
     double epsilon = 0.0001;

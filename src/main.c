@@ -90,7 +90,6 @@ void benchmark(matrix spM, size_t n, struct mtx_stats stats, int iters, int prin
     fp_t *pagerank = compute_pagerank(spM, n, iters, &stats);
     if (print_result)
         print_pagerank(pagerank, n);
-    // release memory
     stats.result = 0.0;
     size_t im = 1;
     for (size_t i = 0; i < n; i++)
@@ -98,6 +97,7 @@ void benchmark(matrix spM, size_t n, struct mtx_stats stats, int iters, int prin
         stats.result += (pagerank[i] - stats.result) / im;
         im++;
     }
+    // release memory
     free(pagerank);
     print_stats(stats);
 }
@@ -271,6 +271,7 @@ int main(int argc, char *argv[])
                     print_matrix_coo(mCOO);
                 }
                 stats = stats_COO;
+                stats.format=COO;
                 break;
             case CSR:
                 spM.M.mCSR = &mCSR;
@@ -279,6 +280,7 @@ int main(int argc, char *argv[])
                     print_matrix_csr(mCSR);
                 }
                 stats = stats_CSR;
+                stats.format = CSR;
                 break;
             case ECSR:
                 spM.M.mECSR = &mECSR;
@@ -303,28 +305,30 @@ int main(int argc, char *argv[])
                 stats.format = vCSRMG;
                 break;
             case ELL:
+                spM.M.mELL = &mELL;
                 if (print_result)
                 {
                     print_matrix_ell(mELL);
                 }
-                spM.M.mELL = &mELL;
                 stats = stats_ELL;
+                stats.format = ELL;
                 break;
             case vELLVG:
+                spM.M.mELL = &mELL;
                 if (print_result)
                 {
                     print_matrix_ell(mELL);
                 }
-                spM.M.mELL = &mELL;
+                
                 stats = stats_ELL;
                 stats.format = vELLVG;
                 break;
             case vELLMG:
+                spM.M.mELL = &mELL;
                 if (print_result)
                 {
                     print_matrix_ell(mELL);
                 }
-                spM.M.mELL = &mELL;
                 stats = stats_ELL;
                 stats.format = vELLMG;
                 break;

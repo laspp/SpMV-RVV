@@ -102,12 +102,12 @@ fp_t *spMv_ell(struct mtx_ELL spM, fp_t *v_in, fp_t *v_out)
         //         i; v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
         //     }
         // }
-
-        for (size_t r = 0; r < spM.row_block_size; r++)
+        for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
         {
-            for (size_t i = 0; i < spM.blocks[block_i].num_elementsinrow; i++)
+            for (size_t r = 0; r < spM.row_block_size; r++)
             {
-                size_t element_index = i * spM.row_block_size + spM.blocks[block_i].block_offset + r;
+                size_t element_index = spM.blocks[block_i].block_offset + i * spM.row_block_size + r;
+                if(row_offset+r>=spM.num_rows) break;
                 v_out[row_offset + r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
             }
         }
