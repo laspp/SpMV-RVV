@@ -385,7 +385,7 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
 #if rvv==1
     // set the vector length; It is equal to the row block size of the matrix
     int req_vlen, avlen, lmul, max_vlen;
-    size_t r = 0;
+    size_t r = 0, diff;
 
     // get maximum number of elements in the vector
     req_vlen = -1;
@@ -411,7 +411,6 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
         printf("Unsupported LMUL value: %d\n", lmul);
         return v_out; // return the output vector without any changes
     }
-
     size_t data_block_offset = 0;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
@@ -442,8 +441,10 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
         data_block_offset += spM.row_block_size * spM.blocks[block_i].num_elementsinrow;
         if ((block_i == spM.num_blocks - 1) ||
             (spM.blocks[block_i].block_index_row != spM.blocks[block_i + 1].block_index_row))
-        {
-            asm volatile(" "vstore"  v12, (%0)" : : "r"(&v_out[row_offset]));
+        {   
+            diff = (row_offset + spM.row_block_size) > spM.num_rows ? spM.num_rows - row_offset : spM.row_block_size;
+            asm volatile("vmslt.vx v0, v28, %0" : : "r"(diff));
+            asm volatile(" "vstore" v12, (%0), v0.t" : : "r"(&v_out[row_offset]));
         }
     }
     // store the result
@@ -457,7 +458,7 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
 {
 #if rvv==1
     int req_vlen, avlen, lmul, max_vlen;
-    size_t r = 0;
+    size_t r = 0, diff;
 
     // get maximum number of elements in the vector
     req_vlen = -1;
@@ -485,19 +486,22 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     {
         printf("Unsupported LMUL value: %d\n", lmul);
         return v_out; // return the output vector without any changes
-    }
+    }   
 
+    asm volatile("vid.v v28"); // initialize the v28 as index array
     size_t data_block_offset = 0;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
         size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
         size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        
 
         if ((block_i == 0) || (spM.blocks[block_i].block_index_row != spM.blocks[block_i - 1].block_index_row))
         {
             asm volatile(" "vload" v12, (%0)" : : "r"(&v_out[row_offset]));
         }
+
         for (r = 0; r < spM.blocks[block_i].num_elementsinrow; r++)
         {
             // load the data
@@ -514,7 +518,9 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
         if ((block_i == spM.num_blocks - 1) ||
             (spM.blocks[block_i].block_index_row != spM.blocks[block_i + 1].block_index_row))
         {
-            asm volatile(" "vstore" v12, (%0)" : : "r"(&v_out[row_offset]));
+            diff = (row_offset + spM.row_block_size) > spM.num_rows ? spM.num_rows - row_offset : spM.row_block_size;
+            asm volatile("vmslt.vx v0, v28, %0" : : "r"(diff));
+            asm volatile(" "vstore" v12, (%0), v0.t" : : "r"(&v_out[row_offset]));
         }
     }
     // store the result
@@ -522,6 +528,7 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
 
     return v_out;
 }
+
 
 fp_t *spMv_dia(struct mtx_DIA spM, fp_t *v_in, fp_t *v_out)
 {
