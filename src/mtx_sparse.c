@@ -12,6 +12,7 @@ struct mtx_MM
     fp_t data;
 };
 
+
 int mtx_COO_compare(const void *a, const void *b)
 {
     struct mtx_MM aa = *(struct mtx_MM *)a;

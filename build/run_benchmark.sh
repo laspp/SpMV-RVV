@@ -9,5 +9,5 @@ if [ ! -d "$DATA_FOLDER" ]; then
 fi
 # Loop through all .mtx files in subdirectories of the given folder
 find "$DATA_FOLDER" -maxdepth 2 -type f -name "*.mtx" | while read -r file; do
-    $DIR/spmv_rvv "$file" VECTOR 32 32 10 0
+    $DIR/spmv_rvv "$file" SCALAR 32 32 10 0
 done

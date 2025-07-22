@@ -97,12 +97,15 @@ fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, 
         double stop = timestamp();
         average_time += (stop - start);
         average_cycles += (cycles_stop - cycles_start);
-        new_pagerank = damp_pagerank(new_pagerank, n_pages, damping_factor);
-        temp_pagerank = pagerank;
-        pagerank = new_pagerank;
-        new_pagerank = temp_pagerank;
+        //DISABLED pagerank
+        //new_pagerank = damp_pagerank(new_pagerank, n_pages, damping_factor);
+        //Uncomment if you want pagerank
+        //temp_pagerank = pagerank;
+        //pagerank = new_pagerank;
+        //new_pagerank = temp_pagerank;
 
-        if (check_convergence(pagerank, new_pagerank, n_pages, epsilon) || iterations >= max_iterations)
+        //if (check_convergence(pagerank, new_pagerank, n_pages, epsilon) || iterations >= max_iterations)
+        if (iterations >= max_iterations)
             break;
         iterations++;
     }
@@ -113,6 +116,9 @@ fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, 
 #endif
     // printf("Iterations: %d Average time: %f\n", iterations, average_time / iterations);
     //  Free memory
-    free(new_pagerank);
-    return pagerank;
+    //Uncomment if you want pagerank
+    //free(new_pagerank);
+    //return pagerank;
+    free(pagerank);
+    return new_pagerank;
 }

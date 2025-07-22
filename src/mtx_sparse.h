@@ -7,7 +7,6 @@ extern "C"
 
 #ifndef MTX_SPARSE
 #define MTX_SPARSE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
