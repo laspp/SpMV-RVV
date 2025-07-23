@@ -12,12 +12,15 @@ fp_t *spMv_coo(struct mtx_COO spM, fp_t *restrict v_in, fp_t *restrict v_out)
     // return v_out;
     const fp_t *restrict data_ptr = spM.data;
     const index_t *restrict col_ptr = spM.col;
+    const size_t row_block_size = spM.row_block_size;
+    const size_t col_block_size = spM.col_block_size;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * col_block_size;
         const size_t offset = spM.blocks[block_i].block_offset;
-        for (size_t i = 0; i < spM.blocks[block_i].num_nonzeros; i++)
+        const size_t num_nonzeros = spM.blocks[block_i].num_nonzeros;
+        for (size_t i = 0; i < num_nonzeros; i++)
         {
             const size_t element_index = offset + i;
             v_out[spM.row[element_index] + row_offset] +=
@@ -35,16 +38,20 @@ fp_t *spMv_csr(struct mtx_CSR spM, fp_t *restrict v_in, fp_t *restrict v_out)
     size_t ri = 0;
     const fp_t *restrict data_ptr = spM.data;
     const index_t *restrict col_ptr = spM.col;
+    const size_t *restrict rowptr = spM.rowptr;
+    const size_t row_block_size = spM.row_block_size;
+    const size_t col_block_size = spM.col_block_size;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * col_block_size;
         const size_t offset = spM.blocks[block_i].block_offset; 
         size_t block_row = 0;
-        while (spM.rowptr[ri] < spM.blocks[block_i].num_nonzeros)
+        const size_t num_nonzeros = spM.blocks[block_i].num_nonzeros;
+        while (rowptr[ri] < num_nonzeros)
         {
             const size_t r = block_row + row_offset;
-            for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri + 1]; i++)
+            for (size_t i = rowptr[ri]; i < rowptr[ri + 1]; i++)
             {
                 const size_t element_index = offset + i;
                 v_out[r] += data_ptr[element_index] * v_in[col_ptr[element_index] + col_offset];
@@ -137,7 +144,9 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     size_t col_offset, row_offset;
     int begin_vec, end_vec;
     fp_t temp;
-
+    const size_t row_block_size = spM.row_block_size;
+    const size_t col_block_size = spM.col_block_size;
+    const size_t *restrict rowptr = spM.rowptr;
     // get maximum number of elements in the vector
     req_vlen = -1;
     asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
@@ -162,7 +171,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         printf("Unsupported LMUL value: %d\n", lmul);
         return v_out; // return the output vector without any changes
     }
-
+    const int vlen = avlen;
     // initialize the v31 as index array
     //asm volatile("vfmv.v.f v20, %0" :: "f"(zero));
     asm volatile("vid.v v28");
@@ -172,26 +181,29 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     {
 
         // ROW and COL offset
-        col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-
+        const size_t col_offset = spM.blocks[block_i].block_index_col * col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * row_block_size;
+        const size_t num_nonzeros = (int)spM.blocks[block_i].num_nonzeros;
         temp = 0.0;
         traverse = 0;
         block_row = 0;
-
-        for (i = 0; i < spM.blocks[block_i].num_nonzeros; i = i + avlen)
+        const fp_t *restrict base_data = &spM.data[data_block_offset];
+        const index_t *restrict base_col = &spM.col[data_block_offset];
+        for (i = 0; i < num_nonzeros; i = i + vlen)
         {
-            asm volatile(" "vload" v4, (%0)" : : "r"(&spM.data[i + data_block_offset]));
-            asm volatile(" "vload" v8, (%0)" : : "r"(&spM.col[i + data_block_offset]));
+            const fp_t *data_ptr = base_data + i;
+            const index_t *col_ptr = base_col + i;
+            asm volatile(" "vload" v4, (%0)" : : "r"(data_ptr));
+            asm volatile(" "vload" v8, (%0)" : : "r"(col_ptr));
             asm volatile("vsll.vx v8, v8, %0 " : : "r"(shift)); // multiply the col index with 8
             asm volatile(" "vlind" v12, (%0), v8" : : "r"(&v_in[col_offset]));
             asm volatile("vfmul.vv v12, v12, v4");
 
             // predicated reduction
-            while (occupy_vec < avlen && (traverse * avlen + occupy_vec) < spM.blocks[block_i].num_nonzeros)
+            while (occupy_vec < vlen && (traverse * vlen + occupy_vec) < num_nonzeros)
             {
-                begin_vec = spM.rowptr[ri + 1] - avlen * traverse;
-                end_vec = (((int)spM.rowptr[ri] - avlen * traverse) >= 0) ? (spM.rowptr[ri] - avlen * traverse) : 0;
+                begin_vec = rowptr[ri + 1] - vlen * traverse;
+                end_vec = (((int)rowptr[ri] - vlen * traverse) >= 0) ? (rowptr[ri] - vlen * traverse) : 0;
 
                 asm volatile("vmslt.vx v4, v28, %0" : : "r"(begin_vec));
                 asm volatile("vmslt.vx v8, v28, %0" : : "r"(end_vec));
@@ -215,21 +227,19 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         ri++;
 
         // calculate the last elements using the remaining non-zero elements
-        data_block_offset += spM.blocks[block_i].num_nonzeros;
+        data_block_offset += num_nonzeros;
     }
-    
-
     
     // unroll last block
     // ROW and COL offset
-    col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * spM.col_block_size;
-    row_offset = spM.blocks[spM.num_blocks - 1].block_index_row * spM.row_block_size;
+    col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * col_block_size;
+    row_offset = spM.blocks[spM.num_blocks - 1].block_index_row * row_block_size;
     // load the vector
     temp = 0.0;
     traverse = 0;
     block_row = 0;
 
-    for (i = 0; i < (spM.blocks[spM.num_blocks - 1].num_nonzeros / avlen) * avlen; i = i + avlen)
+    for (i = 0; i < (spM.blocks[spM.num_blocks - 1].num_nonzeros / vlen) * vlen; i = i + vlen)
     {
         // // load the values of the matrix
 
@@ -240,10 +250,10 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         asm volatile("vfmul.vv v12, v12, v4");
 
         // predicated reduction
-        while (occupy_vec < avlen && (traverse * avlen + occupy_vec) < spM.blocks[spM.num_blocks - 1].num_nonzeros / avlen)
+        while (occupy_vec < vlen && (traverse * vlen + occupy_vec) < spM.blocks[spM.num_blocks - 1].num_nonzeros / vlen)
         {
-            begin_vec = spM.rowptr[ri + 1] - avlen * traverse;
-            end_vec = (((int)spM.rowptr[ri] - avlen * traverse) >= 0) ? (spM.rowptr[ri] - avlen * traverse) : 0;
+            begin_vec = rowptr[ri + 1] - avlen * traverse;
+            end_vec = (((int)rowptr[ri] - avlen * traverse) >= 0) ? (rowptr[ri] - avlen * traverse) : 0;
 
             asm volatile("vmslt.vx v4, v28, %0" : : "r"(begin_vec));
             asm volatile("vmslt.vx v8, v28, %0" : : "r"(end_vec));
@@ -272,18 +282,17 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     }
     occupy_vec = 0;
     // calculate the last elements using the remaining non-zero elements
-    while (spM.rowptr[ri] < spM.blocks[spM.num_blocks - 1].num_nonzeros)
+    while (rowptr[ri] < spM.blocks[spM.num_blocks - 1].num_nonzeros)
     {   
 
         size_t r = block_row + row_offset;
-        for (size_t i = spM.rowptr[ri]; i < spM.rowptr[ri + 1]; i++)
+        for (size_t i = rowptr[ri]; i < rowptr[ri + 1]; i++)
         {   
             size_t element_index = spM.blocks[spM.num_blocks - 1].block_offset + i;
             v_out[r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
         }
         ri++;
         block_row++;
-        size_t element_index = spM.blocks[spM.num_blocks - 1].block_offset + spM.rowptr[2569];
 
     }
     ri++;
@@ -299,13 +308,16 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 {
 
 #if rvv==1
-    int avlen=0, traverse, req_vlen, max_vlen, lmul;
-    size_t ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
+    int  occupy_vec = 0, avlen=0, traverse, req_vlen, max_vlen, lmul;
+    size_t ri = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset = 0, row_offset = 0;
     uint32_t begin_vec = 0, end_vec = 0;
     fp_t temp=0.0;
     // get maximum number of elements in the vector
     req_vlen = -1;
+    const size_t row_block_size = spM.row_block_size;
+    const size_t col_block_size = spM.col_block_size;
+    const size_t *restrict rowptr = spM.rowptr;
     asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
@@ -328,7 +340,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         printf("Unsupported LMUL value: %d\n", lmul);
         return v_out; // return the output vector without any changes
     }
-
+    const int vlen = avlen;
     // initialize the v31 as index array
     asm volatile("vxor.vv v24, v24, v24"); // set v24 to zero
     asm volatile("vid.v v28");
@@ -337,30 +349,37 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     {
 
         // ROW and COL offset
-        col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-
+        col_offset = spM.blocks[block_i].block_index_col * col_block_size;
+        row_offset = spM.blocks[block_i].block_index_row * row_block_size;
         // load the vector
         asm volatile(" "vload" v4, (%0)" : : "r"(&v_in[col_offset]));
 
         temp = 0.0;
         traverse = 0;
         block_row = 0;
-        for (size_t i = 0; i < spM.blocks[block_i].num_nonzeros; i = i + avlen)
+        
+        const fp_t *restrict base_data = &spM.data[data_block_offset];
+        const index_t *restrict base_col = &spM.col[data_block_offset];
+        const int num_nonzeros = (int)spM.blocks[block_i].num_nonzeros;
+        for (int i = 0; i < num_nonzeros; i = i + vlen)
         {
+
+            const fp_t *data_ptr = base_data + i;
+            const index_t *col_ptr = base_col + i;
             // // load the values of the matrix
-            asm volatile(" "vload" v8, (%0)" : : "r"(&spM.data[i + data_block_offset]));
+            asm volatile(" "vload" v8, (%0)" : : "r"(data_ptr));
             // move v2 to v4
-            asm volatile(" "vload" v12, (%0)" : : "r"(&spM.col[i + data_block_offset]));
+            asm volatile(" "vload" v12, (%0)" : : "r"(col_ptr));
             // gather the values of the vector v_in according the col index
             asm volatile("vrgather.vv v16, v4, v12");
             // multiply the values with the data
             asm volatile("vfmul.vv v16, v8, v16");
             // predicated reduction
-            while (occupy_vec < avlen && (traverse * avlen + occupy_vec) < spM.blocks[block_i].num_nonzeros)
+            while (occupy_vec < vlen && (traverse * vlen + occupy_vec) < num_nonzeros)
             {
-                begin_vec = spM.rowptr[ri + 1] - avlen * traverse;
-                end_vec = (((int)spM.rowptr[ri] - avlen * traverse) >= 0) ? (spM.rowptr[ri] - avlen * traverse) : 0;
+                begin_vec = rowptr[ri + 1] - vlen * traverse;
+                //possible bug regarding types???
+                end_vec = (((int)rowptr[ri] - vlen * traverse) >= 0) ? (rowptr[ri] - vlen * traverse) : 0;
                 asm volatile("vmslt.vx v8, v28, %0" : : "r"(begin_vec));
                 asm volatile("vmslt.vx v12, v28, %0" : : "r"(end_vec));
                 asm volatile("vxor.vv v0, v8, v12");
@@ -369,7 +388,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
                 
                 v_out[block_row + row_offset] += temp;
                 occupy_vec += (begin_vec - end_vec);
-                if (occupy_vec <= avlen)
+                if (occupy_vec <= vlen)
                 {
                     block_row++;
                     ri++;
@@ -383,7 +402,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
         // print the col values
 
-        data_block_offset += spM.blocks[block_i].num_nonzeros;
+        data_block_offset += num_nonzeros;
     }
 #endif
 
@@ -404,6 +423,8 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
+    const size_t block_rows = spM.row_block_size;
+    const size_t block_cols = spM.col_block_size;
     lmul = req_vlen / max_vlen; 
     if (lmul <= 1)
     {
@@ -426,8 +447,9 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
-        int col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        int row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * block_rows;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * block_cols;
+        const size_t ncols = spM.blocks[block_i].num_elementsinrow;
 
         if ((block_i == 0) || (spM.blocks[block_i].block_index_row != spM.blocks[block_i - 1].block_index_row))
         {
@@ -438,22 +460,28 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
         {
             asm volatile(" "vload"  v8, (%0)" : : "r"(&v_in[col_offset]));
         }
-        for (r = 0; r < spM.blocks[block_i].num_elementsinrow; r++)
+        const fp_t *restrict base_data = &spM.data[data_block_offset];
+        const index_t *restrict base_col = &spM.col[data_block_offset];
+        
+        for (r = 0; r < ncols; r++)
         {
+            const fp_t *data_ptr = base_data + r * block_rows;
+            const index_t *col_ptr = base_col + r * block_rows;
+
             // load the data
-            asm volatile(" "vload"  v0, (%0) " : : "r"(&spM.data[r * spM.row_block_size + data_block_offset]));
+            asm volatile(" "vload"  v0, (%0) " : : "r"(data_ptr));
             // load the col index.
-            asm volatile(" "vload"  v4, (%0)" : : "r"(&spM.col[r * spM.row_block_size + data_block_offset]));
+            asm volatile(" "vload"  v4, (%0)" : : "r"(col_ptr));
             // load the v_in
             asm volatile("vrgather.vv v16, v8, v4");
             // multiply the values with the data
             asm volatile("vfmacc.vv v12, v0, v16");
         }
-        data_block_offset += spM.row_block_size * spM.blocks[block_i].num_elementsinrow;
+        data_block_offset += block_rows * ncols;
         if ((block_i == spM.num_blocks - 1) ||
             (spM.blocks[block_i].block_index_row != spM.blocks[block_i + 1].block_index_row))
         {   
-            diff = (row_offset + spM.row_block_size) > spM.num_rows ? spM.num_rows - row_offset : spM.row_block_size;
+            diff = (row_offset + block_rows) > spM.num_rows ? spM.num_rows - row_offset : block_rows;
             asm volatile("vmslt.vx v0, v28, %0" : : "r"(diff));
             asm volatile(" "vstore" v12, (%0), v0.t" : : "r"(&v_out[row_offset]));
         }
@@ -478,7 +506,8 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     asm volatile("vsetvli %0, %1, " vtype ", m1 "tail_mask" "  : "=r"(max_vlen) : "r"(req_vlen));
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
-
+    const size_t block_rows = spM.row_block_size;
+    const size_t block_cols = spM.col_block_size;
     lmul = req_vlen / max_vlen; // assuming the row block size is a multiple of 64. Todo: automaticlaly detect the
                                 // maximum of elements in the vector
     if (lmul <= 1)
@@ -504,32 +533,35 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        
+        size_t col_offset = spM.blocks[block_i].block_index_col * block_cols;
+        size_t row_offset = spM.blocks[block_i].block_index_row * block_rows;
+        const size_t ncols= spM.blocks[block_i].num_elementsinrow;
 
         if ((block_i == 0) || (spM.blocks[block_i].block_index_row != spM.blocks[block_i - 1].block_index_row))
         {
             asm volatile(" "vload" v12, (%0)" : : "r"(&v_out[row_offset]));
         }
-
-        for (r = 0; r < spM.blocks[block_i].num_elementsinrow; r++)
+        const fp_t *restrict base_data = &spM.data[data_block_offset];
+        const index_t *restrict base_col = &spM.col[data_block_offset];
+        for (r = 0; r < ncols; r++)
         {
+            const fp_t *data_ptr = base_data + r * block_rows;
+            const index_t *col_ptr = base_col + r * block_rows;
             // load the data
-            asm volatile(" "vload" v0, (%0) " : : "r"(&spM.data[r * spM.row_block_size + data_block_offset]));
+            asm volatile(" "vload" v0, (%0) " : : "r"(data_ptr));
             // load the col index. Multiply the col index with 8, because the data is stored in 8 bytes
-            asm volatile(" "vload" v4, (%0)" : : "r"(&spM.col[r * spM.row_block_size + data_block_offset]));
+            asm volatile(" "vload" v4, (%0)" : : "r"(col_ptr));
             asm volatile("vsll.vx v4, v4, %0 " : : "r"(shift)); // multiply the col index with 8
             // gather the values of the vector v_in according the col index
             asm volatile(" "vlind" v8, (%0), v4" : : "r"(&v_in[col_offset]));
             // multiply the values with the data
             asm volatile("vfmacc.vv v12, v0, v8");
         }
-        data_block_offset += spM.row_block_size * spM.blocks[block_i].num_elementsinrow;
+        data_block_offset += block_rows * ncols;
         if ((block_i == spM.num_blocks - 1) ||
             (spM.blocks[block_i].block_index_row != spM.blocks[block_i + 1].block_index_row))
         {
-            diff = (row_offset + spM.row_block_size) > spM.num_rows ? spM.num_rows - row_offset : spM.row_block_size;
+            diff = (row_offset + block_rows) > spM.num_rows ? spM.num_rows - row_offset : block_rows;
             asm volatile("vmslt.vx v0, v28, %0" : : "r"(diff));
             asm volatile(" "vstore" v12, (%0), v0.t" : : "r"(&v_out[row_offset]));
         }
