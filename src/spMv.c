@@ -12,6 +12,7 @@ fp_t *spMv_coo(struct mtx_COO spM, fp_t *restrict v_in, fp_t *restrict v_out)
     // return v_out;
     const fp_t *restrict data_ptr = spM.data;
     const index_t *restrict col_ptr = spM.col;
+    const index_t *restrict row_ptr = spM.row;
     const size_t row_block_size = spM.row_block_size;
     const size_t col_block_size = spM.col_block_size;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
@@ -23,7 +24,7 @@ fp_t *spMv_coo(struct mtx_COO spM, fp_t *restrict v_in, fp_t *restrict v_out)
         for (size_t i = 0; i < num_nonzeros; i++)
         {
             const size_t element_index = offset + i;
-            v_out[spM.row[element_index] + row_offset] +=
+            v_out[row_ptr[element_index] + row_offset] +=
                 data_ptr[element_index] * v_in[col_ptr[element_index] + col_offset];
         }
     }
@@ -588,8 +589,8 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *restrict v_in, fp_t *restrict v_out)
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {
             const int offset = data_block->offsets[i];
-            const int offset_pos = MAX(0, offset);
-            const int offset_neg = -MIN(0, offset);
+            const int offset_pos = offset>0?offset:0;//MAX(0, offset);
+            const int offset_neg = offset<0?-offset:0;//-MIN(0, offset);
             for (size_t j = 0; j < stride; j++)
             {
                 const fp_t val = data_ptr[i * stride + j];
