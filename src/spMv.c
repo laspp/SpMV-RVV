@@ -178,26 +178,30 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     asm volatile("vid.v v28");
     asm volatile("vxor.vv v20, v20, v20"); // set v20 to zero
     // comment: it breaks on last block, this is something with gather operation
-    for (size_t block_i = 0; block_i < spM.num_blocks - 1; block_i++)
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
         // ROW and COL offset
         const size_t col_offset = spM.blocks[block_i].block_index_col * col_block_size;
         const size_t row_offset = spM.blocks[block_i].block_index_row * row_block_size;
         const size_t num_nonzeros = (int)spM.blocks[block_i].num_nonzeros;
-        temp = 0.0;
+	
+	temp = 0.0;
         traverse = 0;
         block_row = 0;
-        const fp_t *restrict base_data = &spM.data[data_block_offset];
+        int diff = 0;
+	    const fp_t *restrict base_data = &spM.data[data_block_offset];
         const index_t *restrict base_col = &spM.col[data_block_offset];
-        for (i = 0; i < num_nonzeros; i = i + vlen)
+	    for (i = 0; i < num_nonzeros; i = i + vlen)
         {
-            const fp_t *data_ptr = base_data + i;
+            diff =  num_nonzeros - i;
+            asm volatile("vmslt.vx v0, v28, %0" : : "r"(diff));
+	        const fp_t *data_ptr = base_data + i;
             const index_t *col_ptr = base_col + i;
-            asm volatile(" "vload" v4, (%0)" : : "r"(data_ptr));
-            asm volatile(" "vload" v8, (%0)" : : "r"(col_ptr));
+            asm volatile(" "vload" v4, (%0), v0.t" : : "r"(data_ptr));
+            asm volatile(" "vload" v8, (%0), v0.t" : : "r"(col_ptr));
             asm volatile("vsll.vx v8, v8, %0 " : : "r"(shift)); // multiply the col index with 8
-            asm volatile(" "vlind" v12, (%0), v8" : : "r"(&v_in[col_offset]));
+            asm volatile(" "vlind" v12, (%0), v8, v0.t" : : "r"(&v_in[col_offset]));
             asm volatile("vfmul.vv v12, v12, v4");
 
             // predicated reduction
@@ -226,11 +230,11 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         }
         occupy_vec = 0;
         ri++;
-
+	
         // calculate the last elements using the remaining non-zero elements
         data_block_offset += num_nonzeros;
     }
-    
+    /*
     // unroll last block
     // ROW and COL offset
     col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * col_block_size;
@@ -239,7 +243,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     temp = 0.0;
     traverse = 0;
     block_row = 0;
-
+    
     for (i = 0; i < (spM.blocks[spM.num_blocks - 1].num_nonzeros / vlen) * vlen; i = i + vlen)
     {
         // // load the values of the matrix
@@ -297,7 +301,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 
     }
     ri++;
-    
+    */
 #endif
     
     return v_out;
@@ -500,7 +504,7 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     int req_vlen, avlen, lmul, max_vlen;
     size_t r = 0, diff;
 
-    // get maximum number of elements in the vector
+    // gssssst maximum number of elements in the vector
     req_vlen = -1;
 
     // Example with macro:
