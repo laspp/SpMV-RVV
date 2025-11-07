@@ -594,13 +594,14 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *restrict v_in, fp_t *restrict v_out)
         for (size_t i = 0; i < num_diagonals; i++)
         {
             const int offset = data_block->offsets[i];
+            const int offset_a = abs(offset);
             const int offset_pos = offset>0?offset:0;//MAX(0, offset);
             const int offset_neg = offset<0?-offset:0;//-MIN(0, offset);
-            for (size_t j = 0; j < stride; j++)
+            for (size_t j = 0; j < stride - offset_a; j++)
             {
                 const fp_t val = data_ptr[i * stride + j];
                 //if (val == 0) continue;
-                const size_t source_idx = col_offset + j + offset_pos;; // index in the input vector
+                const size_t source_idx = col_offset + j + offset_pos; // index in the input vector
                 const size_t target_idx = row_offset + j + offset_neg; // index in the output vector
                 v_out[target_idx] += val * v_in[source_idx];
             }

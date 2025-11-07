@@ -166,7 +166,7 @@ int main(int argc, char *argv[])
         else if (!strncmp(argv[2], "VDIA", 4))
         {
             formats[vDIAVG] = 1;
-            formats[vDIAMG] = 1;
+            formats[vDIAMG] = 0;
         }
         else if (!strncmp(argv[2], "SCALAR", 6))
         {
@@ -182,12 +182,12 @@ int main(int argc, char *argv[])
             formats[vELLVG] = 1;
             formats[vELLMG] = 1;
             formats[vDIAVG] = 1;
-            formats[vDIAMG] = 1;
+            formats[vDIAMG] = 0;
         }
         else if (!strncmp(argv[2], "ALL", 3))
         {
             for (int i = 0; i < ALL; i++)
-                if(i!=ECSR)
+                if(i!=ECSR || i!=vDIAMG)
                 formats[i] = 1;
         }
         else
