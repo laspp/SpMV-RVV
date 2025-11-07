@@ -8,6 +8,11 @@ if [ ! -d "$DATA_FOLDER" ]; then
     exit 1
 fi
 # Loop through all .mtx files in subdirectories of the given folder
-find "$DATA_FOLDER" -maxdepth 2 -type f -name "*.mtx" | while read -r file; do
-    $DIR/spmv_rvv "$file" ALL 32 32 10 0
+for BLOCK_SIZE in 2 4 8; do
+    echo "------BLOCK SIZE: $BLOCK_SIZE------"
+    echo
+    find "$DATA_FOLDER" -maxdepth 2 -type f -name "*.mtx" | while read -r file; do
+        echo $file
+        $DIR/spmv_rvv "$file" ALL $BLOCK_SIZE $BLOCK_SIZE 10 0
+    done
 done

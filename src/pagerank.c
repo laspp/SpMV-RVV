@@ -63,9 +63,9 @@ fp_t *compute_pagerank(matrix spM, size_t n_pages, unsigned int max_iterations, 
         printf("new_pagerank Memory allocation failed");
         exit(1);
     }
-    fp_t *temp_pagerank;
-    fp_t damping_factor = 0.85;
-    double epsilon = 0.0001;
+    //fp_t *temp_pagerank;
+    //fp_t damping_factor = 0.85;
+    //double epsilon = 0.0001;
     unsigned int iterations = 1;
     fp_t average_time = 0.0;
     unsigned long average_cycles = 0;

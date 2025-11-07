@@ -140,10 +140,10 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 {
 
 #if rvv==1
-    int avlen, traverse, req_vlen, max_vlen, lmul;
-    size_t i, ri = 0, occupy_vec = 0, block_row = 0, data_block_offset = 0;
+    int avlen, req_vlen, max_vlen, lmul;
+    size_t i, ri = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset, row_offset;
-    int begin_vec, end_vec;
+    index_t begin_vec, end_vec;
     fp_t temp;
     const size_t row_block_size = spM.row_block_size;
     const size_t col_block_size = spM.col_block_size;
@@ -172,7 +172,8 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         printf("Unsupported LMUL value: %d\n", lmul);
         return v_out; // return the output vector without any changes
     }
-    const int vlen = avlen;
+    const uint32_t vlen = avlen;
+    uint32_t occupy_vec = 0, traverse = 0;
     // initialize the v31 as index array
     //asm volatile("vfmv.v.f v20, %0" :: "f"(zero));
     asm volatile("vid.v v28");
@@ -184,7 +185,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         // ROW and COL offset
         const size_t col_offset = spM.blocks[block_i].block_index_col * col_block_size;
         const size_t row_offset = spM.blocks[block_i].block_index_row * row_block_size;
-        const size_t num_nonzeros = (int)spM.blocks[block_i].num_nonzeros;
+        const size_t num_nonzeros = spM.blocks[block_i].num_nonzeros;
         temp = 0.0;
         traverse = 0;
         block_row = 0;
@@ -204,7 +205,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
             while (occupy_vec < vlen && (traverse * vlen + occupy_vec) < num_nonzeros)
             {
                 begin_vec = rowptr[ri + 1] - vlen * traverse;
-                end_vec = (((int)rowptr[ri] - vlen * traverse) >= 0) ? (rowptr[ri] - vlen * traverse) : 0;
+                end_vec = (rowptr[ri] > vlen * traverse) ? (rowptr[ri] - vlen * traverse) : 0;
 
                 asm volatile("vmslt.vx v4, v28, %0" : : "r"(begin_vec));
                 asm volatile("vmslt.vx v8, v28, %0" : : "r"(end_vec));
@@ -215,7 +216,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
                 v_out[block_row + row_offset] += temp;
                 occupy_vec += (begin_vec - end_vec);
 
-                if (occupy_vec <= avlen)
+                if (occupy_vec <= vlen)
                 {
                     block_row++;
                     ri++;
@@ -254,7 +255,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         while (occupy_vec < vlen && (traverse * vlen + occupy_vec) < spM.blocks[spM.num_blocks - 1].num_nonzeros / vlen)
         {
             begin_vec = rowptr[ri + 1] - avlen * traverse;
-            end_vec = (((int)rowptr[ri] - avlen * traverse) >= 0) ? (rowptr[ri] - avlen * traverse) : 0;
+            end_vec = (rowptr[ri] > avlen * traverse)  ? (rowptr[ri] - avlen * traverse) : 0;
 
             asm volatile("vmslt.vx v4, v28, %0" : : "r"(begin_vec));
             asm volatile("vmslt.vx v8, v28, %0" : : "r"(end_vec));
@@ -265,7 +266,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
             v_out[block_row + row_offset] += temp;
             occupy_vec += (begin_vec - end_vec);
 
-            if (occupy_vec <= avlen)
+            if (occupy_vec <= vlen)
             {
                 block_row++;
                 ri++;
@@ -309,7 +310,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
 {
 
 #if rvv==1
-    int  occupy_vec = 0, avlen=0, traverse, req_vlen, max_vlen, lmul;
+    int  avlen=0, req_vlen, max_vlen, lmul;
     size_t ri = 0, block_row = 0, data_block_offset = 0;
     size_t col_offset = 0, row_offset = 0;
     uint32_t begin_vec = 0, end_vec = 0;
@@ -341,7 +342,8 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         printf("Unsupported LMUL value: %d\n", lmul);
         return v_out; // return the output vector without any changes
     }
-    const int vlen = avlen;
+    const uint32_t vlen = avlen;
+    uint32_t occupy_vec = 0, traverse = 0;
     // initialize the v31 as index array
     asm volatile("vxor.vv v24, v24, v24"); // set v24 to zero
     asm volatile("vid.v v28");
@@ -361,8 +363,8 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         
         const fp_t *restrict base_data = &spM.data[data_block_offset];
         const index_t *restrict base_col = &spM.col[data_block_offset];
-        const int num_nonzeros = (int)spM.blocks[block_i].num_nonzeros;
-        for (int i = 0; i < num_nonzeros; i = i + vlen)
+        const size_t num_nonzeros = spM.blocks[block_i].num_nonzeros;
+        for (size_t i = 0; i < num_nonzeros; i = i + vlen)
         {
 
             const fp_t *data_ptr = base_data + i;
@@ -380,7 +382,7 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
             {
                 begin_vec = rowptr[ri + 1] - vlen * traverse;
                 //possible bug regarding types???
-                end_vec = (((int)rowptr[ri] - vlen * traverse) >= 0) ? (rowptr[ri] - vlen * traverse) : 0;
+                end_vec = (rowptr[ri] > vlen * traverse) ? (rowptr[ri] - vlen * traverse) : 0;
                 asm volatile("vmslt.vx v8, v28, %0" : : "r"(begin_vec));
                 asm volatile("vmslt.vx v12, v28, %0" : : "r"(end_vec));
                 asm volatile("vxor.vv v0, v8, v12");
@@ -579,14 +581,14 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *restrict v_in, fp_t *restrict v_out)
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
 
         struct mtx_DIA_block *data_block = &spM.data_blocks[block_i];
         const size_t stride = data_block->longest_diagonal;
         const fp_t *restrict data_ptr = data_block->data;
-        
-        for (size_t i = 0; i < data_block->num_diagonals; i++)
+        const size_t num_diagonals=data_block->num_diagonals;
+        for (size_t i = 0; i < num_diagonals; i++)
         {
             const int offset = data_block->offsets[i];
             const int offset_pos = offset>0?offset:0;//MAX(0, offset);
@@ -604,7 +606,7 @@ fp_t *spMv_dia(struct mtx_DIA spM, fp_t *restrict v_in, fp_t *restrict v_out)
     return v_out;
 }
 
-fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
+fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
 #if rvv==1
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
@@ -641,8 +643,8 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
-        size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
-        size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * spM.row_block_size;
 
         struct mtx_DIA_block *data_block = &spM.data_blocks[block_i];
         
@@ -699,7 +701,7 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 }
 
 
-fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
+fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
 #if rvv==1
     int req_vlen, avlen, lmul, max_vlen, slideup_offset;
@@ -755,7 +757,7 @@ fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {   
             const int offset = data_block->offsets[i];
-            asm volatile(" "vload" v16, (%0) " : : "r"(&data_block->data[i * stride]));
+            asm volatile(" "vload" v16, (%0) " : : "r"(&data_ptr[i * stride]));
 
             if (offset < 0)
             {
