@@ -2,9 +2,8 @@
 #include <stdint.h>
 
 const char *str_spmv_format[] = {STRFORMAT(COO),    STRFORMAT(CSR),    STRFORMAT(ECSR),   STRFORMAT(vCSRVG),
-                                 STRFORMAT(vCSRMG), STRFORMAT(ELL),    STRFORMAT(vELLVG), STRFORMAT(vELLMG),
-                                 STRFORMAT(DIA),    STRFORMAT(vDIAVG), STRFORMAT(vDIAMG), STRFORMAT(ALL)};
-
+                                 STRFORMAT(vCSRMG), STRFORMAT(ELL),    STRFORMAT(vELLVG), STRFORMAT(vELLRVG), STRFORMAT(vELLMG),
+                                 STRFORMAT(DIA),    STRFORMAT(vDIAVG), STRFORMAT(vDIARVG), STRFORMAT(vDIAMG), STRFORMAT(ALL)};
 struct mtx_MM
 {
     size_t row;
@@ -553,6 +552,7 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
 
     size_t *block_num_diagonals = (size_t *)calloc(mCOO->num_blocks, sizeof(size_t));
     size_t total_diagonal_floats = 0;
+    size_t total_diagonal_floats_wO = 0;
 
     // Step 1: Precompute number of diagonals per block and total memory required
     for (size_t i = 0; i < mCOO->num_blocks; i++) {
@@ -579,7 +579,7 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
 
         free(possible_diagonals);
     }
-
+    total_diagonal_floats_wO = total_diagonal_floats;
     // Step 2: Allocate single contiguous memory for all block data
     mDIA->global_data = (fp_t *)calloc(total_diagonal_floats, sizeof(fp_t));
     size_t global_offset = 0;
@@ -617,7 +617,9 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
         for (size_t j = 0; j < num_possible_diagonals; j++) {
             if (possible_diagonals[j] == 1) {
                 diagonals_to_data[j] = insert_idx;
-                mDIA->data_blocks[i].offsets[insert_idx++] = (int)j - (int)block_row_size + 1;
+                mDIA->data_blocks[i].offsets[insert_idx] = (int)j - (int)block_row_size + 1;
+                total_diagonal_floats_wO-=abs(mDIA->data_blocks[i].offsets[insert_idx]);
+                insert_idx++;
             }
         }
 
@@ -640,9 +642,6 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
         free(possible_diagonals);
         free(diagonals_to_data);
     }
-
-    
-
     // Return stats
     struct mtx_stats stats;
     stats.format = DIA;
@@ -650,7 +649,8 @@ struct mtx_stats mtx_DIA_create_from_mtx_COO(struct mtx_DIA *mDIA, struct mtx_CO
     stats.cols = mCOO->num_cols;
     stats.blocks = mCOO->num_blocks;
     stats.nonzero_elements = mCOO->num_nonzeros;
-    stats.total_elements = mCOO->num_nonzeros;
+    stats.total_elements = total_diagonal_floats;
+    stats.total_elements_wT = total_diagonal_floats_wO;
     stats.memory_footprint =
         total_diagonal_floats * sizeof(fp_t) +
         mCOO->num_blocks * sizeof(block) +

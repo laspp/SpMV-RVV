@@ -144,12 +144,16 @@ int main(int argc, char *argv[])
             formats[vCSRMG] = 1;
         else if (!strncmp(argv[2], "vELLVG", 6))
             formats[vELLVG] = 1;
+        else if (!strncmp(argv[2], "vELLRVG", 7))
+            formats[vELLRVG] = 1;
         else if (!strncmp(argv[2], "vELLMG", 6))
             formats[vELLMG] = 1;
         else if (!strncmp(argv[2], "DIA", 3))
             formats[DIA] = 1;
         else if (!strncmp(argv[2], "vDIAVG", 6))
             formats[vDIAVG] = 1;
+        else if (!strncmp(argv[2], "vDIARVG", 7))
+            formats[vDIARVG] = 1;
         else if (!strncmp(argv[2], "vDIAMG", 6))
             formats[vDIAMG] = 1;
         else if (!strncmp(argv[2], "VCSR", 4))
@@ -183,6 +187,11 @@ int main(int argc, char *argv[])
             formats[vELLMG] = 1;
             formats[vDIAVG] = 1;
             formats[vDIAMG] = 0;
+        }
+        else if (!strncmp(argv[2], "ROOFLINE", 8))
+        {
+            formats[vELLRVG] = 1;
+            formats[vDIARVG] = 1;
         }
         else if (!strncmp(argv[2], "ALL", 3))
         {
@@ -325,6 +334,16 @@ int main(int argc, char *argv[])
                 stats = stats_ELL;
                 stats.format = vELLVG;
                 break;
+            case vELLRVG:
+                spM.M.mELL = &mELL;
+                if (print_result)
+                {
+                    print_matrix_ell(mELL);
+                }
+                
+                stats = stats_ELL;
+                stats.format = vELLRVG;
+                break;
             case vELLMG:
                 spM.M.mELL = &mELL;
                 if (print_result)
@@ -343,6 +362,11 @@ int main(int argc, char *argv[])
                 spM.M.mDIA = &mDIA;
                 stats = stats_DIA;
                 stats.format = vDIAVG;
+                break;
+            case vDIARVG:
+                spM.M.mDIA = &mDIA;
+                stats = stats_DIA;
+                stats.format = vDIARVG;
                 break;
             case vDIAMG:
                 spM.M.mDIA = &mDIA;

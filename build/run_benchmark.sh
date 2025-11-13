@@ -1,7 +1,7 @@
 #!/bin/bash
 DIR=$(realpath "$(dirname "${BASH_SOURCE[0]}")")
 # Check if the folder path argument is provided
-DATA_FOLDER=$DIR/../../benchmark
+DATA_FOLDER=$DIR/../../benchmark_v2
 # Check if the folder exists
 if [ ! -d "$DATA_FOLDER" ]; then
     echo "Error: '$DATA_FOLDER' is not a directory."

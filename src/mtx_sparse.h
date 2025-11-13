@@ -22,9 +22,11 @@ typedef enum E_SPMV_FORMAT
         vCSRMG,
         ELL,
         vELLVG,
+        vELLRVG,
         vELLMG,
         DIA,
         vDIAVG,
+        vDIARVG,
         vDIAMG,
         ALL
     } SPMV_FORMAT;
@@ -163,6 +165,7 @@ typedef enum E_SPMV_FORMAT
         size_t blocks;
         size_t nonzero_elements;
         size_t total_elements;
+        size_t total_elements_wT;
         size_t memory_footprint;
         size_t flops;
         unsigned int iterations;
