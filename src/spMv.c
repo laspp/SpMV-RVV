@@ -244,74 +244,7 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
         // calculate the last elements using the remaining non-zero elements
         data_block_offset += num_nonzeros;
     }
-    /*
-    // unroll last block
-    // ROW and COL offset
-    col_offset = spM.blocks[spM.num_blocks - 1].block_index_col * col_block_size;
-    row_offset = spM.blocks[spM.num_blocks - 1].block_index_row * row_block_size;
-    // load the vector
-    temp = 0.0;
-    traverse = 0;
-    block_row = 0;
-    
-    for (i = 0; i < (spM.blocks[spM.num_blocks - 1].num_nonzeros / vlen) * vlen; i = i + vlen)
-    {
-        // // load the values of the matrix
-
-        asm volatile(" "vload" v4, (%0)" : : "r"(&spM.data[i + data_block_offset]));
-        asm volatile(" "vload" v8, (%0)" : : "r"(&spM.col[i + data_block_offset]));
-        asm volatile("vsll.vx v8, v8, %0 " : : "r"(shift)); // multiply the col index with 8
-        asm volatile(" "vlind" v12, (%0), v8" : : "r"(&v_in[col_offset]));
-        asm volatile("vfmul.vv v12, v12, v4");
-
-        // predicated reduction
-        while (occupy_vec < vlen && (traverse * vlen + occupy_vec) < spM.blocks[spM.num_blocks - 1].num_nonzeros / vlen)
-        {
-            begin_vec = rowptr[ri + 1] - avlen * traverse;
-            end_vec = (rowptr[ri] > avlen * traverse)  ? (rowptr[ri] - avlen * traverse) : 0;
-
-            asm volatile("vmslt.vx v4, v28, %0" : : "r"(begin_vec));
-            asm volatile("vmslt.vx v8, v28, %0" : : "r"(end_vec));
-            asm volatile("vxor.vv v0, v4, v8");
-            asm volatile("vfredsum.vs v4, v12, v20, v0.t");
-            asm volatile("vfmv.f.s %0, v4" : "=f"(temp));
-
-            v_out[block_row + row_offset] += temp;
-            occupy_vec += (begin_vec - end_vec);
-
-            if (occupy_vec <= vlen)
-            {
-                block_row++;
-                ri++;
-            }
-        }
-        traverse++;
-        temp = occupy_vec;
-        occupy_vec = 0;
-    }
-
-    if (temp > avlen)
-    {
-        v_out[block_row + row_offset ] = 0.0; // reset th output vector
-
-    }
-    occupy_vec = 0;
-    // calculate the last elements using the remaining non-zero elements
-    while (rowptr[ri] < spM.blocks[spM.num_blocks - 1].num_nonzeros)
-    {   
-
-        size_t r = block_row + row_offset;
-        for (size_t i = rowptr[ri]; i < rowptr[ri + 1]; i++)
-        {   
-            size_t element_index = spM.blocks[spM.num_blocks - 1].block_offset + i;
-            v_out[r] += spM.data[element_index] * v_in[spM.col[element_index] + col_offset];
-        }
-        ri++;
-        block_row++;
-
-    }
-    ri++;
-    */
+   
 #endif
     
     return v_out;
@@ -766,21 +699,21 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
         {   
             const int offset = data_block->offsets[i];
             asm volatile(" "vload" v16, (%0) " : : "r"(&data_ptr[i * stride]));
+            asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-offset));
             if (offset < 0)
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
-                asm volatile("vfmul.vv v16, v16, v8");
+                asm volatile("vfmul.vv v16, v16, v8, v0.t");
                 slideup_offset = -offset; // make the offset negative for vslideup
                 asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
-                asm volatile("vfadd.vv v12, v12, v4");
+                asm volatile("vfadd.vv v12, v12, v4, v0.t");
             }
             else
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
                 // slidedown the data according to the diagonal offset
-                asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-offset));
                 asm volatile("vslidedown.vx v4, v8, %0" : : "r"(offset));
                 asm volatile("vfmacc.vv v12, v16, v4, v0.t");
             }
@@ -860,21 +793,21 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
         {   
             const int offset = 0;
             asm volatile(" "vload" v16, (%0) " : : "r"(&data_ptr[i * stride]));
+            asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-offset));
             if (offset < 0)
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
-                asm volatile("vfmul.vv v16, v16, v8");
+                asm volatile("vfmul.vv v16, v16, v8, v0.t");
                 slideup_offset = -offset; // make the offset negative for vslideup
                 asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
-                asm volatile("vfadd.vv v12, v12, v16");
+                asm volatile("vfadd.vv v12, v12, v16, v0.t");
             }
             else
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
                 // slidedown the data according to the diagonal offset
-                asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-offset));
                 asm volatile("vslidedown.vx v4, v8, %0" : : "r"(offset));
                 asm volatile("vfmacc.vv v12, v16, v4, v0.t");
             }

@@ -6,4 +6,4 @@ DIR=$(realpath "$(dirname "${BASH_SOURCE[0]}")")
 # Run the spmv_rvv
 
 
-$DIR/spmv_rvv $DIR/../data/matrix_128k_full.mtx ALL $1 $1 10 0
+$DIR/spmv_rvv "$DIR/../data/dwt_512.mtx" VELLVG 64 64 1 1
