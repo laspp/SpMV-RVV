@@ -708,7 +708,7 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
                 // multiply the diagonal data with the input vector
                 asm volatile("vfmul.vv v16, v16, v8, v0.t");
                 asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
-                asm volatile("vfadd.vv v12, v12, v4, v0.t");
+                asm volatile("vfadd.vv v12, v12, v4");
             }
             else
             {
@@ -802,7 +802,7 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
                 // multiply the diagonal data with the input vector
                 asm volatile("vfmul.vv v16, v16, v8, v0.t");
                 asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
-                asm volatile("vfadd.vv v12, v12, v16, v0.t");
+                asm volatile("vfadd.vv v12, v12, v16");
             }
             else
             {
