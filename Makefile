@@ -25,7 +25,7 @@ ARCH = rv64gcv
 
 # Configuration
 DEBUG =	0 # Enable debug prints
-FLOAT_TYPE = USE_FLOAT #USE_FLOAT or USE_DOUBLE
+FLOAT_TYPE = USE_DOUBLE #USE_FLOAT or USE_DOUBLE
 RVV0_7 = USE_RVV0_7 # Enable RISC-V Vector Extension 0.7 support, set to 1 to enable
 rvv = 1 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
 
