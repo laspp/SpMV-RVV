@@ -38,7 +38,7 @@ CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FL
 #CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Rpass=loop-vectorize -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
 
 #clang EPAC
-#CFLAGSrisc = -Wall -Wextra -std=gnu99 -march=rv64g -mepi -O2 -g $(NO_AUTOVEC) -mcpu=avispado $(SDV_TRACE_INCL)  -fno-vectorize  -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -D$(RVV0_7) -Drvv=$(rvv)
+#CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -march=rv64g -mepi  -g $(NO_AUTOVEC) -mcpu=avispado $(SDV_TRACE_INCL)  -fno-vectorize  -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -D$(RVV0_7) -Drvv=$(rvv)
 #CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -D$(RVV0_7) -march=$(ARCH) -Isrc
 
 TARGET_RVV = $(BUILD_DIR)/spmv_rvv
