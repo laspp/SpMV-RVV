@@ -1,4 +1,4 @@
-≠≠#include "spMv.h"
+#include "spMv.h"
 #include <math.h>
 #include <stdint.h>
 
@@ -735,7 +735,7 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
 fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __attribute__((unused)) fp_t *v_in, fp_t *v_out)
 {
 #if rvv==1
-    int req_vlen, avlen, lmul, max_vlen, slideup_offset;
+    int req_vlen, avlen, lmul, max_vlen;
 
     // get maximum number of elements in the vector
     req_vlen = -1;
@@ -790,13 +790,13 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
         }
         // lower part of the diagonal
         asm volatile("vxor.vv v4, v4, v4");
+        const int abs_offset = 0;//abs(data_block->offsets[i]);
+        const int offset = 0;
 		// Offset naj bo 0 slideup in slide down naj se vedno zgodi
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {   
-            const int offset = 0;
             asm volatile(" "vload" v16, (%0) " : : "r"(&data_ptr[i * stride]));
-            const int abs_offset = data_block->offsets[i] < 0 ? -data_block->offsets[i] : data_block->offsets[i];
-+           asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-abs_offset));
+            asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-abs_offset));
             asm volatile("vslidedown.vx v4, v8, %0" : : "r"(offset));
             asm volatile("vfmacc.vv v12, v16, v4, v0.t");
         }
