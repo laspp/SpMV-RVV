@@ -475,6 +475,7 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
         return v_out; // return the output vector without any changes
     }
     size_t data_block_offset = 0;
+    asm volatile("vid.v v28"); // initialize the v28 as index array
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
@@ -493,7 +494,7 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
         }
         const fp_t *restrict base_data = &spM.data[data_block_offset];
         const index_t *restrict base_col = &spM.col[data_block_offset];
-        asm volatile("vid.v v28"); // initialize the v28 as index array
+        
         for (r = 0; r < ncols; r++)
         {
             const fp_t *data_ptr = base_data + r * block_rows;
@@ -669,8 +670,6 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
     asm volatile("vxor.vv v4, v4, v4"); // set v4 to zero
     asm volatile("vid.v v28");
 
-
-
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
         const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
@@ -766,8 +765,6 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
     asm volatile("vxor.vv v4, v4, v4"); // set v4 to zero
     asm volatile("vid.v v28");
 
-
-
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
         const size_t col_offset = spM.blocks[block_i].block_index_col * spM.col_block_size;
@@ -794,6 +791,7 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
         asm volatile("vxor.vv v4, v4, v4");
         //const int abs_offset = 0;//abs(data_block->offsets[i]);
 		// Offset naj bo 0 slideup in slide down naj se vedno zgodi
+        const int const_offset=0;
         for (size_t i = 0; i < data_block->num_diagonals; i++)
         {   
             const int offset = data_block->offsets[i];
@@ -803,10 +801,10 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
             {
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
-                slideup_offset = 0;
+                slideup_offset = -offset;
                 asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-slideup_offset));
                 asm volatile("vfmul.vv v16, v16, v8, v0.t");
-                asm volatile("vslideup.vx v4, v16, %0" : : "r"(slideup_offset));
+                asm volatile("vslideup.vx v4, v16, %0" : : "r"(const_offset));
                 asm volatile("vfadd.vv v12, v12, v4");
             }
             else
@@ -814,9 +812,9 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
                 // load the diagonal data
                 // multiply the diagonal data with the input vector
                 // slidedown the data according to the diagonal offset
-                slideup_offset = 0;
+                slideup_offset = offset;
                 asm volatile("vmslt.vx v0, v28, %0" : : "r"(stride-slideup_offset));
-                asm volatile("vslidedown.vx v4, v8, %0" : : "r"(slideup_offset));
+                asm volatile("vslidedown.vx v4, v8, %0" : : "r"(const_offset));
                 asm volatile("vfmacc.vv v12, v16, v4, v0.t");
             }
         }
