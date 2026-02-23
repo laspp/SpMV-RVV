@@ -13,8 +13,8 @@ CCrisc = gcc
 CXXrisc = g++
 
 #orangepi clang
-#CCrisc = clang-19
-#CXXrisc = clang-19++
+#CCrisc = clang-20
+#CXXrisc = clang-20++
 
 #EPAC
 #CCrisc = clang
@@ -30,8 +30,8 @@ RVV0_7 = USE_RVV0_7 # Enable RISC-V Vector Extension 0.7 support, set to 1 to en
 rvv = 1 # Enable RISC-V Vector Extension (RVV) support, set to 1 to enable
 
 #gcc orangepi
-CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
-CXXFLAGSrisc = -Wall -Wextra -O3 -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
+CFLAGSrisc = -Wall -Wextra -O3 -fno-tree-vectorize -std=gnu99 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)
+CXXFLAGSrisc = -Wall -Wextra -O3 -fno-tree-vectorize -std=c++11 -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH) -Isrc
 
 #clang orangepi
 #CFLAGSrisc = -Wall -Wextra -O3 -std=gnu99 -Rpass=loop-vectorize -Drvv=$(rvv) -DDEBUG=$(DEBUG) -D$(FLOAT_TYPE) -march=$(ARCH)

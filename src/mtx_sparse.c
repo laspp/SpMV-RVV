@@ -158,30 +158,224 @@ struct mtx_stats mtx_COO_load(struct mtx_COO *mCOO, FILE *f)
     return stats;
 }
 
+// struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f)
+// {
+//     char *line = NULL;
+//     size_t len = 0;
+//     // skip comments
+//     while (getline(&line, &len, f) != -1)
+//     {
+//         if (line[0] != '%')
+//             break;
+//     }
+//     // get matrix size
+//     if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3)
+//     {
+//         printf("Invalid mtx header\n");
+//         exit(1);
+//     }
+//     mCOO->row_block_size = row_block_size > 0 ? row_block_size : mCOO->num_rows;
+//     mCOO->col_block_size = col_block_size > 0 ? col_block_size : mCOO->num_cols;
+
+//     // allocate matrix
+//     struct mtx_MM *mMM = (struct mtx_MM *)malloc(mCOO->num_nonzeros * sizeof(struct mtx_MM));
+//     mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
+//     mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
+//     mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
+//     if (!mMM || !mCOO->row || !mCOO->col || !mCOO->data)
+//     {
+//         printf("COO Allocation failure\n");
+//         exit(1);
+//     }
+//     // read data
+//     size_t i = 0;
+//     index_t r, c;
+//     fp_t val;
+//     while (i < mCOO->num_nonzeros && getline(&line, &len, f) != -1)
+//     {
+//         int num_elements = sscanf(line, INDEX_FMT " " INDEX_FMT " " FP_SCANF_FMT, &r, &c, &val);
+//         if (num_elements < 2)
+//             continue; // skip malformed
+//         if (num_elements == 2)
+//             val = 1.0;
+//         r--;
+//         c--;
+//         mMM[i].row = r;
+//         mMM[i].col = c;
+//         mMM[i].data = val;
+//         i++;
+//     }
+//     fclose(f);
+//     free(line);
+//     // Sort
+//     qsort(mMM, mCOO->num_nonzeros, sizeof(struct mtx_MM), mtx_COO_compare);
+//     // Create blocks
+//     block_hash *block_map = NULL;
+//     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
+//     {
+//         size_t brow = mMM[i].row / mCOO->row_block_size;
+//         size_t bcol = mMM[i].col / mCOO->col_block_size;
+
+//         block_key_t block_index = {brow, bcol};
+//         block_hash *entry = NULL;
+//         HASH_FIND(hh, block_map, &block_index, sizeof(block_key_t), entry);
+//         if (!entry)
+//         {
+//             entry = calloc(1, sizeof(block_hash));
+//             entry->block_index = block_index;
+//             HASH_ADD(hh, block_map, block_index, sizeof(block_key_t), entry);
+//             fflush(stdout);
+//         }
+//         entry->num_nonzeros++;
+//     }
+//     HASH_SORT(block_map, block_compare);
+//     // Move blocks to flat array
+//     mCOO->num_blocks = HASH_COUNT(block_map);
+//     mCOO->blocks = malloc(mCOO->num_blocks * sizeof(block));
+//     block_index_map *block_lookup = NULL;
+
+//     block_hash *b, *tmp;
+//     size_t block_i = 0;
+//     HASH_ITER(hh, block_map, b, tmp)
+//     {
+//         mCOO->blocks[block_i].block_index_row = b->block_index.block_index_row;
+//         mCOO->blocks[block_i].block_index_col = b->block_index.block_index_col;
+//         mCOO->blocks[block_i].num_nonzeros = b->num_nonzeros;
+//         mCOO->blocks[block_i].block_offset = 0;
+
+//         block_index_map *map = malloc(sizeof(block_index_map));
+//         map->block_index = b->block_index;
+//         map->block_id = block_i;
+//         HASH_ADD(hh, block_lookup, block_index, sizeof(block_key_t), map);
+
+//         block_i++;
+//         HASH_DEL(block_map, b);
+//         free(b);
+//     }
+
+//     mCOO = compute_block_offsets(mCOO);
+//     // reorder elements according to blocks
+//     for (size_t i = 0; i < mCOO->num_nonzeros; i++)
+//     {
+//         // compute block index
+//         size_t block_index_row = mMM[i].row / mCOO->row_block_size;
+//         size_t block_index_col = mMM[i].col / mCOO->col_block_size;
+
+//         block_key_t block_index = {block_index_row, block_index_col};
+//         block_index_map *lookup = NULL;
+//         HASH_FIND(hh, block_lookup, &block_index, sizeof(block_key_t), lookup);
+
+//         size_t bidx = lookup->block_id;
+//         size_t idx = mCOO->blocks[bidx].block_offset++;
+//         mCOO->data[idx] = mMM[i].data;
+//         mCOO->row[idx] = mMM[i].row % mCOO->row_block_size;
+//         mCOO->col[idx] = mMM[i].col % mCOO->col_block_size;
+//     }
+//     // fix block offsets
+//     for (size_t block_i = 0; block_i < mCOO->num_blocks; block_i++)
+//     {
+//         mCOO->blocks[block_i].block_offset -= mCOO->blocks[block_i].num_nonzeros;
+//     }
+//     free(mMM);
+//     // Free block index map
+//     block_index_map *bi, *tmpi;
+//     HASH_ITER(hh, block_lookup, bi, tmpi)
+//     {
+//         HASH_DEL(block_lookup, bi);
+//         free(bi);
+//     }
+//     struct mtx_stats stats;
+//     stats.format = COO;
+//     stats.rows = mCOO->num_rows;
+//     stats.cols = mCOO->num_cols;
+//     stats.blocks = mCOO->num_blocks;
+//     stats.nonzero_elements = mCOO->num_nonzeros;
+//     stats.total_elements = mCOO->num_nonzeros;
+//     // size = data + row indices + col indices + blocks
+//     stats.memory_footprint = mCOO->num_nonzeros * sizeof(fp_t) + mCOO->num_nonzeros * sizeof(index_t) +
+//                              mCOO->num_nonzeros * sizeof(index_t) + mCOO->num_blocks * sizeof(block);
+//     return stats;
+// }
+
+//handle symetric matrices
 struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block_size, size_t col_block_size, FILE *f)
 {
     char *line = NULL;
     size_t len = 0;
-    // skip comments
+    // Parse MatrixMarket header to check for symmetry
+    int is_symmetric = 0;
+    char *header_line = NULL;
+    
     while (getline(&line, &len, f) != -1)
     {
-        if (line[0] != '%')
+        // Look for the MatrixMarket header line
+        if (strncmp(line, "%%MatrixMarket", 14) == 0)
+        {
+            header_line = strdup(line);
+            // Parse the MatrixMarket format: %%MatrixMarket object format field symmetry
+            // Fields we care about: symmetry (5th field)
+            char obj[32], fmt[32], field[32], symmetry[32];
+            if (sscanf(header_line, "%%%%MatrixMarket %31s %31s %31s %31s", obj, fmt, field, symmetry) == 4)
+            {
+                if (strcmp(symmetry, "symmetric") == 0 || 
+                    strcmp(symmetry, "skew-symmetric") == 0 || 
+                    strcmp(symmetry, "hermitian") == 0)
+                {
+                    is_symmetric = 1;
+                    //printf("symmetric matrix\n");
+                }
+            }
             break;
+        }
+        // Also skip other comment lines
+        if (line[0] != '%')
+        {
+            // This is the matrix dimensions line, rewind conceptually by storing it
+            break;
+        }
     }
+    
+    // If we didn't find matrix dimensions yet, it's in the current 'line'
+    // If we found the MatrixMarket header, read the next non-comment line for dimensions
+    if (header_line == NULL && line[0] != '%')
+    {
+        // 'line' contains the dimensions
+    }
+    else
+    {
+        // Read next non-comment line for dimensions
+        while (getline(&line, &len, f) != -1)
+        {
+            if (line[0] != '%')
+                break;
+        }
+    }
+    
     // get matrix size
-    if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &(mCOO->num_nonzeros)) != 3)
+    size_t orig_num_nonzeros;
+    if (sscanf(line, "%zu %zu %zu", &(mCOO->num_rows), &(mCOO->num_cols), &orig_num_nonzeros) != 3)
     {
         printf("Invalid mtx header\n");
         exit(1);
     }
+    
+    // If symmetric, allocate space for both lower and upper triangle
+    size_t max_nonzeros = orig_num_nonzeros;
+    if (is_symmetric)
+    {
+        // Allocate for potentially doubled size (worst case: no diagonal)
+        max_nonzeros = orig_num_nonzeros * 2;
+    }
+    
     mCOO->row_block_size = row_block_size > 0 ? row_block_size : mCOO->num_rows;
     mCOO->col_block_size = col_block_size > 0 ? col_block_size : mCOO->num_cols;
 
+
     // allocate matrix
-    struct mtx_MM *mMM = (struct mtx_MM *)malloc(mCOO->num_nonzeros * sizeof(struct mtx_MM));
-    mCOO->data = (fp_t *)malloc(mCOO->num_nonzeros * sizeof(fp_t));
-    mCOO->col = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
-    mCOO->row = (index_t *)malloc(mCOO->num_nonzeros * sizeof(index_t));
+    struct mtx_MM *mMM = (struct mtx_MM *)malloc(max_nonzeros * sizeof(struct mtx_MM));
+    mCOO->data = (fp_t *)malloc(max_nonzeros * sizeof(fp_t));
+    mCOO->col = (index_t *)malloc(max_nonzeros * sizeof(index_t));
+    mCOO->row = (index_t *)malloc(max_nonzeros * sizeof(index_t));
     if (!mMM || !mCOO->row || !mCOO->col || !mCOO->data)
     {
         printf("COO Allocation failure\n");
@@ -191,7 +385,7 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
     size_t i = 0;
     index_t r, c;
     fp_t val;
-    while (i < mCOO->num_nonzeros && getline(&line, &len, f) != -1)
+    while (i < max_nonzeros && getline(&line, &len, f) != -1)
     {
         int num_elements = sscanf(line, INDEX_FMT " " INDEX_FMT " " FP_SCANF_FMT, &r, &c, &val);
         if (num_elements < 2)
@@ -204,9 +398,24 @@ struct mtx_stats mtx_COO_create_from_file(struct mtx_COO *mCOO, size_t row_block
         mMM[i].col = c;
         mMM[i].data = val;
         i++;
+        
+        // If symmetric and off-diagonal, add the transpose
+        if (is_symmetric && r != c && i < max_nonzeros)
+        {
+            mMM[i].row = c;
+            mMM[i].col = r;
+            mMM[i].data = val;
+            i++;
+        }
     }
     fclose(f);
     free(line);
+    if (header_line != NULL)
+        free(header_line);
+    
+    // Update actual number of nonzeros
+    mCOO->num_nonzeros = i;
+    
     // Sort
     qsort(mMM, mCOO->num_nonzeros, sizeof(struct mtx_MM), mtx_COO_compare);
     // Create blocks
