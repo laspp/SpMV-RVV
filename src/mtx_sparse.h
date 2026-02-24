@@ -109,6 +109,7 @@ typedef enum E_SPMV_FORMAT
     struct mtx_ELL // ELLiptic (developed by authors of ellipctic package)
     {
         index_t *col;
+        index_t *colR;
         fp_t *data;
         block *blocks;
         size_t num_blocks;

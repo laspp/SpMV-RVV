@@ -605,6 +605,7 @@ struct mtx_stats mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CS
     mELL->num_elements = total_elements;
     mELL->data = (fp_t *)calloc(mELL->num_elements, sizeof(fp_t));
     mELL->col = (index_t *)calloc(mELL->num_elements, sizeof(index_t));
+    mELL->colR = (index_t *)calloc(mELL->num_elements, sizeof(index_t));
 
     ri = 0;
     // copy data
@@ -646,6 +647,20 @@ struct mtx_stats mtx_ELL_create_from_mtx_CSR(struct mtx_ELL *mELL, struct mtx_CS
         ri++;
     }
 
+    for (size_t block_i = 0; block_i < mELL->num_blocks; block_i++)
+    {
+        const size_t offset = mELL->blocks[block_i].block_offset;
+        const size_t ncols = mELL->blocks[block_i].num_elementsinrow;
+        for (size_t i = 0; i < ncols; i++)
+        {
+            const size_t tmp = offset + i * mELL->row_block_size;
+            for (size_t r = 0; r < mELL->row_block_size; r++)
+            {
+                const size_t element_index =  tmp + r;
+                mELL->colR[element_index]=r;
+            }
+        }
+    }
     struct mtx_stats stats;
     stats.format = ELL;
     stats.rows = mELL->num_rows;

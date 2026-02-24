@@ -447,7 +447,11 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
     // set the vector length; It is equal to the row block size of the matrix
     int req_vlen, avlen, lmul, max_vlen;
     size_t r = 0, diff;
-
+    //index_t cols_seq[spM.row_block_size];
+    //for (index_t i=0;i<spM.row_block_size;i++)
+    //{
+    //    cols_seq[i]=i;
+    //}
     // get maximum number of elements in the vector
     req_vlen = -1;
     // Example with macro:
@@ -475,7 +479,7 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
         return v_out; // return the output vector without any changes
     }
     size_t data_block_offset = 0;
-    asm volatile("vid.v v28"); // initialize the v28 as index array
+    // // initialize the v28 as index array
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
@@ -493,7 +497,7 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
             asm volatile(" "vload"  v8, (%0)" : : "r"(&v_in[col_offset]));
         }
         const fp_t *restrict base_data = &spM.data[data_block_offset];
-        const index_t *restrict base_col = &spM.col[data_block_offset];
+        const index_t *restrict base_col = &spM.colR[data_block_offset];
         
         for (r = 0; r < ncols; r++)
         {
@@ -505,8 +509,9 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
             asm volatile(" "vload"  v0, (%0) " : : "r"(data_ptr));
             // load the col index.
             asm volatile(" "vload"  v4, (%0)" : : "r"(col_ptr));
+            //asm volatile("vid.v v4");
             // load the v_in
-            asm volatile("vrgather.vv v16, v8, v28");
+            asm volatile("vrgather.vv v16, v8, v4");
             // multiply the values with the data
             asm volatile("vfmacc.vv v12, v0, v16");
         }
