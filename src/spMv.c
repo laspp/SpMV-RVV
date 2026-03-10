@@ -145,7 +145,7 @@ fp_t *spMv_ell(struct mtx_ELL spM, fp_t *restrict v_in, fp_t *restrict v_out)
 
     return v_out;
 }
-
+/*
 // Todo: implement the lmul version of the vcsr
 fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
 {
@@ -249,6 +249,76 @@ fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     
     return v_out;
 }
+*/
+
+
+fp_t *spMv_vcsr_mgather(__attribute__((unused)) struct mtx_CSR spM, __attribute__((unused)) fp_t *restrict v_in, fp_t *restrict v_out)
+{
+
+#if rvv==1
+    int req_vlen, max_vlen, lmul;
+    size_t ri = 0;
+    fp_t temp;
+    const size_t row_block_size = spM.row_block_size;
+    const size_t col_block_size = spM.col_block_size;
+    const size_t *restrict rowptr = spM.rowptr;
+    // get maximum number of elements in the vector
+    req_vlen = -1;
+    asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(max_vlen) : "r"(req_vlen));
+    uint32_t avlen = 0;
+    // print the rowptr array
+    // comment: it breaks on last block, this is something with gather operation
+
+    for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
+    {
+
+        //printf("Processing block %zu/%zu\n", block_i , spM.num_blocks);
+        // ROW and COL offset
+        const size_t col_offset = spM.blocks[block_i].block_index_col * col_block_size;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * row_block_size;
+        const size_t num_nonzeros = spM.blocks[block_i].num_nonzeros;
+
+        const fp_t *restrict data_ptr = spM.data;
+        const index_t *restrict col_ptr = spM.col;
+        const size_t offset = spM.blocks[block_i].block_offset; 
+        size_t block_row = 0;
+        while (rowptr[ri] < num_nonzeros)
+        {
+            const size_t r = block_row + row_offset;
+            for (size_t i = rowptr[ri]; i < rowptr[ri + 1]; i+=avlen)
+            {    
+
+                req_vlen = rowptr[ri+1]- i;
+                const size_t element_index = offset + i;
+                lmul = (req_vlen <= max_vlen) ? 1 : (req_vlen <= (max_vlen << 1)) ? 2 : (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: return v_out;
+                }
+                asm volatile("vxor.vv v20, v20, v20"); // set v20 to zero
+                asm volatile(" "vload" v4, (%0)" : : "r"(data_ptr + element_index));
+                asm volatile(" "vload" v8, (%0)" : : "r"(col_ptr + element_index));
+                asm volatile("vsll.vx v8, v8, %0 " : : "r"(shift)); // multiply the col index with 8
+                asm volatile(" "vlind" v12, (%0), v8" : : "r"(&v_in[col_offset]));
+                asm volatile("vfmul.vv v12, v12, v4");
+                asm volatile("vfredsum.vs v20, v12, v20");
+                asm volatile("vfmv.f.s %0, v20" : "=f"(temp));
+                //printf("temp = %f\n", temp);
+
+                v_out[r] += temp;
+            }
+            ri++;
+            block_row++;
+        }
+        ri++;
+    }
+   
+#endif
+    
+    return v_out;
+}
 
 
 
@@ -269,24 +339,16 @@ fp_t *spMv_vcsr_vgather(__attribute__((unused)) struct mtx_CSR spM, __attribute_
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
-    lmul = req_vlen / max_vlen;
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask"" : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }
+    lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
     const uint32_t vlen = avlen;
     uint32_t occupy_vec = 0, traverse = 0;
     // initialize the v31 as index array
@@ -373,24 +435,16 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     req_vlen = spM.row_block_size;
     const size_t block_rows = spM.row_block_size;
     const size_t block_cols = spM.col_block_size;
-    lmul = req_vlen / max_vlen; 
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }
+   lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
     size_t data_block_offset = 0;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
@@ -460,24 +514,16 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
     req_vlen = spM.row_block_size;
     const size_t block_rows = spM.row_block_size;
     const size_t block_cols = spM.col_block_size;
-    lmul = req_vlen / max_vlen; 
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }
+    lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
     size_t data_block_offset = 0;
     // // initialize the v28 as index array
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
@@ -546,25 +592,16 @@ fp_t *spMv_vell_mgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
     req_vlen = spM.row_block_size;
     const size_t block_rows = spM.row_block_size;
     const size_t block_cols = spM.col_block_size;
-    lmul = req_vlen / max_vlen; // assuming the row block size is a multiple of 64. Todo: automaticlaly detect the
-                                // maximum of elements in the vector
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, " vtype ", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, " vtype ", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, " vtype ", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }   
+    lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
 
     asm volatile("vid.v v28"); // initialize the v28 as index array
     size_t data_block_offset = 0;
@@ -653,25 +690,16 @@ fp_t *spMv_vdia_vgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
-    lmul = req_vlen / max_vlen; // assuming the row block size is a multiple of 64. Todo: automaticlaly detect the
-                                // maximum of elements in the vector
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }
+    lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
     asm volatile("vxor.vv v4, v4, v4"); // set v4 to zero
     asm volatile("vid.v v28");
 
@@ -748,25 +776,16 @@ fp_t *spMv_vdia_vgather_roofline(__attribute__((unused)) struct mtx_DIA spM, __a
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
-    lmul = req_vlen / max_vlen; // assuming the row block size is a multiple of 64. Todo: automaticlaly detect the
-                                // maximum of elements in the vector
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }
+   lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
     asm volatile("vxor.vv v4, v4, v4"); // set v4 to zero
     asm volatile("vid.v v28");
 
@@ -846,25 +865,16 @@ fp_t *spMv_vdia_mgather(__attribute__((unused)) struct mtx_DIA spM, __attribute_
     // set the vector length; It is equal to the row block size of the matrix
     req_vlen = spM.row_block_size;
 
-    lmul = req_vlen / max_vlen; // assuming the row block size is a multiple of 64. Todo: automaticlaly detect the
-                                // maximum of elements in the vector
-    if (lmul <= 1)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m1 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 2)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m2 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else if (lmul == 4)
-    {
-        asm volatile("vsetvli %0, %1, "vtype", m4 "tail_mask" " : "=r"(avlen) : "r"(req_vlen));
-    }
-    else
-    {
-        printf("Unsupported LMUL value: %d\n", lmul);
-        return v_out; // return the output vector without any changes
-    }
+    lmul =
+                (req_vlen <= max_vlen) ? 1 :
+                (req_vlen <= (max_vlen << 1)) ? 2 :
+                (req_vlen <= (max_vlen << 2)) ? 4 : 0; // unsupported
+                switch (lmul) {
+                    case 1: RVV_SETVLI("m1"); break;
+                    case 2: RVV_SETVLI("m2"); break;
+                    case 4: RVV_SETVLI("m4"); break;
+                    default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
+                }
 
     asm volatile("vid.v v28");
     asm volatile("vxor.vv v4, v4, v4"); // set v4 to zero

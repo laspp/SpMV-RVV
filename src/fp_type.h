@@ -10,6 +10,11 @@
 // Pass -DUSE_DOUBLE to the compiler to use double precision.
 // Otherwise, single precision (float) will be used.
 
+#define RVV_SETVLI(LMUL_STR)                                                     \
+    asm volatile("vsetvli %0, %1, " vtype ", " LMUL_STR " " tail_mask           \
+                 : "=r"(avlen)                                                   \
+                 : "r"(req_vlen))
+
 #ifdef USE_DOUBLE
 typedef double fp_t;
 #define FP_TYPE "double"
