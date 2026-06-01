@@ -18,21 +18,19 @@ The benchmark iterates SpMV and reports timing, cycle counts, memory footprint, 
 |--------|-------------|
 | `COO`  | Coordinate format |
 | `CSR`  | Compressed Sparse Row |
-| `ECSR` | Extended CSR (experimental) |
 | `ELL`  | ELLPACK format |
 | `DIA`  | Diagonal format |
 
 ### Vectorised (RVV) formats
 | Format    | Description |
 |-----------|-------------|
-| `vCSRVG`  | Vectorised CSR — vgather |
-| `vCSRMG`  | Vectorised CSR — masked gather |
-| `vELLVG`  | Vectorised ELL — vgather |
-| `vELLRVG` | Vectorised ELL — reduced vgather (roofline) |
-| `vELLMG`  | Vectorised ELL — masked gather |
-| `vDIAVG`  | Vectorised DIA — vgather |
-| `vDIARVG` | Vectorised DIA — reduced vgather (roofline) |
-| `vDIAMG`  | Vectorised DIA — masked gather |
+| `vCSRVG`  | Vectorised CSR — vector-permute |
+| `vCSRMG`  | Vectorised CSR — index-load |
+| `vELLVG`  | Vectorised ELL — vector-permute |
+| `vELLRVG` | Vectorised ELL — vector-permute (roofline) |
+| `vELLMG`  | Vectorised ELL — index-load |
+| `vDIAVG`  | Vectorised DIA — vector-slide |
+| `vDIARVG` | Vectorised DIA — vector-slide (roofline) |
 
 ### Format group aliases
 | Group      | Included formats |
@@ -43,7 +41,7 @@ The benchmark iterates SpMV and reports timing, cycle counts, memory footprint, 
 | `VELL`     | vELLVG, vELLMG |
 | `VDIA`     | vDIAVG |
 | `ROOFLINE` | vELLRVG, vDIARVG |
-| `ALL`      | All formats except ECSR and vDIAMG |
+| `ALL`      | All formats |
 
 ## Build
 
