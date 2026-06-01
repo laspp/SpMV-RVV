@@ -1,7 +1,6 @@
-# EPAC-benchmark 
+# SpMV-RVV
 
-
-Benchmarking sparse matrices on EPAC and Orange Pi RV2.
+Benchmarking sparse matrix-vector multiplication on EPAC and Orange Pi RV2.
 
 
 ## Code organisation 
