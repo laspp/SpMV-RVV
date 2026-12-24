@@ -445,12 +445,13 @@ fp_t *spMv_vell_vgather(__attribute__((unused)) struct mtx_ELL spM, __attribute_
                     case 4: RVV_SETVLI("m4"); break;
                     default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
                 }
+    asm volatile("vid.v v28");
     size_t data_block_offset = 0;
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
-        const size_t col_offset = spM.blocks[block_i].block_index_col * block_rows;
-        const size_t row_offset = spM.blocks[block_i].block_index_row * block_cols;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * block_cols;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * block_rows;
         const size_t ncols = spM.blocks[block_i].num_elementsinrow;
 
         if ((block_i == 0) || (spM.blocks[block_i].block_index_row != spM.blocks[block_i - 1].block_index_row))
@@ -525,12 +526,13 @@ fp_t *spMv_vell_vgather_roofline(__attribute__((unused)) struct mtx_ELL spM, __a
                     default: {printf("Unsupported LMUL value: %d\n", lmul); return v_out;}
                 }
     size_t data_block_offset = 0;
-    // // initialize the v28 as index array
+    // initialize the v28 as index array
+    asm volatile("vid.v v28");
     for (size_t block_i = 0; block_i < spM.num_blocks; block_i++)
     {
 
-        const size_t col_offset = spM.blocks[block_i].block_index_col * block_rows;
-        const size_t row_offset = spM.blocks[block_i].block_index_row * block_cols;
+        const size_t col_offset = spM.blocks[block_i].block_index_col * block_cols;
+        const size_t row_offset = spM.blocks[block_i].block_index_row * block_rows;
         const size_t ncols = spM.blocks[block_i].num_elementsinrow;
 
         if ((block_i == 0) || (spM.blocks[block_i].block_index_row != spM.blocks[block_i - 1].block_index_row))
